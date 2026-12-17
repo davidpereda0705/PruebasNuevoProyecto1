@@ -69,20 +69,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const flashOverlay = document.querySelector('.flash-overlay');
     
     if (menuItems.length > 0) {
-        // --- COMPROBAR PARTIDA GUARDADA ---
-        const btnContinuar = document.getElementById('menu-continuar');
-        // Misma clave que usa el juego (patos/js/patos.js -> SAVE_KEY)
-        const SAVE_KEY = 'patos_save_v1';
-        const partidaGuardada = localStorage.getItem(SAVE_KEY);
-
-        if (btnContinuar && !partidaGuardada) {
-            // Si no hay partida, lo deshabilitamos visualmente
-            btnContinuar.style.opacity = '0.4';
-            btnContinuar.style.pointerEvents = 'none'; // No se puede hacer clic
-            btnContinuar.querySelector('.label').textContent = 'Continuar (Sin Partida)';
-        }
-        // ---------------------------------
-
         let selectedIndex = 0;
         
         function updateSelection() {
@@ -97,25 +83,8 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => flashOverlay.classList.remove('active'), 30);
         }
         
-        // CONTINUAR: zoom sobre el mapa atravesando las nubes y salto a la partida
-        let viajando = false;
-        function viajarAPartida() {
-            viajando = true;
-            document.body.classList.add('viajando');
-            window.Nubes.cover(1600).then(() => { window.location.href = 'patos/index.html?continuar=1'; });
-        }
-        // Si se vuelve atrás desde el juego, el menú no debe quedarse en blanco
-        window.addEventListener('pageshow', e => { if (e.persisted) window.location.reload(); });
-
         function activateItem(item) {
-            if (viajando) return;
-            // Si es el botón de continuar y no hay partida, no hace nada
-            if (item.dataset.action === 'continuar' && !localStorage.getItem(SAVE_KEY)) {
-                return;
-            }
-
             playSelectSound();
-            if (item.dataset.action === 'continuar') { viajarAPartida(); return; }
             triggerFlash();
             item.classList.add('pressed');
             
@@ -125,16 +94,11 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
                 item.classList.remove('pressed');
                 
-                // Si es "Nueva Partida", pedimos confirmación si hay datos
+                // "Jugar": la intro de la historia y después el juego
                 if (action === 'nueva-partida') {
-                    if (localStorage.getItem(SAVE_KEY)) {
-                        const confirmar = confirm("¿Seguro que quieres empezar una nueva partida? Perderás tu partida actual.");
-                        if (!confirmar) return; // Si dice que no, no hace nada
-                    }
-                    localStorage.removeItem(SAVE_KEY);
                     window.location.href = 'historia-intro.html';
                 }
-                // Si es un enlace normal (Auralis, Historia, etc)
+                // Si es un enlace normal (Los Patos, Historia, etc)
                 else if (target && target !== '#') {
                     window.location.href = target;
                 } 

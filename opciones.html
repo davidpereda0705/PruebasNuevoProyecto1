@@ -73,15 +73,6 @@
                 </div>
             </div>
 
-            <div class="option-row danger-row">
-                <div class="option-label">
-                    <span class="opt-icon">🗑️</span>
-                    <span>Partida guardada<small id="save-info">Comprobando...</small></span>
-                </div>
-                <div class="option-control">
-                    <button class="btn-play danger" id="btn-borrar" style="padding:11px 14px;font-size:.55rem">BORRAR</button>
-                </div>
-            </div>
         </div>
 
         <p class="save-hint">LOS CAMBIOS SE GUARDAN AUTOMÁTICAMENTE</p>
@@ -96,26 +87,5 @@
     <script src="js/menu-fondo.js"></script>
     <script src="js/main.js"></script>
     <script src="js/musica-menu.js"></script>
-    <script>
-        // Partida guardada del juego (misma clave que patos/js/patos.js)
-        (() => {
-            const KEY = 'patos_save_v1';
-            const info = document.getElementById('save-info'), btn = document.getElementById('btn-borrar');
-            function pintar() {
-                let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-                if (s && s.ducks) {
-                    info.textContent = `Zona ${Math.min(6, (s.zone || 0) + 1)}/6 · ${s.bread || 0} de pan${s.coop ? ' · cooperativo' : ''}`;
-                    btn.disabled = false; btn.style.opacity = 1;
-                } else { info.textContent = 'No hay ninguna partida guardada'; btn.disabled = true; btn.style.opacity = .4; }
-                btn.textContent = 'BORRAR'; delete btn.dataset.seguro;
-            }
-            btn.addEventListener('click', () => {
-                if (btn.disabled) return;
-                if (!btn.dataset.seguro) { btn.dataset.seguro = 1; btn.textContent = '¿SEGURO?'; return; }
-                localStorage.removeItem(KEY); pintar();
-            });
-            pintar();
-        })();
-    </script>
 </body>
 </html>

@@ -257,16 +257,3 @@
     .menu-item { font-size: .58rem; padding: 9px 10px 9px 28px; }
     .press-start { font-size: .55rem; }
 }
-
-/* ============================================================
-   VIAJE A LA PARTIDA GUARDADA (botón Continuar)
-   ============================================================ */
-.world-bg { transition: transform 1.6s cubic-bezier(.55, 0, .85, .4), filter 1.2s ease-in; }
-.viajando .world-bg { transform: scale(1.7); filter: blur(7px); }
-.title-container, .menu-box, .press-start, .copyright { transition: opacity .4s, scale .6s ease-in; }
-.viajando .title-container, .viajando .menu-box, .viajando .press-start, .viajando .copyright {
-    animation: none;
-    opacity: 0;
-    scale: 1.25;
-    pointer-events: none;
-}
