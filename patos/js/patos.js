@@ -1,15 +1,16 @@
 /* =====================================================================
-   AURALIS: EL DESPERTAR — ESCUADRÓN CUAC
-   Los Auralis han devorado el mundo y lo han cubierto de Corrupción.
-   Solo quedan los patos. Y tienen metralletas.
+   ESCUADRÓN CUAC — LA PLAGA DE LOS PATOS ZOMBI
+   Una Plaga ha convertido a casi todos los patos en zombis.
+   Solo queda el Escuadrón Cuac. Y tienen metralletas.
 
    Bucle de juego:
-   - Cada zona está cubierta de Corrupción (suelo violeta): te ralentiza
+   - Cada zona está cubierta por la Plaga (suelo violeta): te ralentiza
      y te quita vida poco a poco.
-   - Cada Auralis que matas purifica el suelo a su alrededor; en suelo
+   - Cada pato zombi que matas purifica el suelo a su alrededor; en suelo
      limpio te curas. Los huevo-granada también purifican.
-   - Los Nidos de Corrupción generan Auralis y vuelven a corromper el
-     suelo. Rómpelos todos y aparece el Auralis Rey de la zona.
+   - Cada zona tiene su propio pato zombi con una habilidad distinta.
+   - Los Nidos Zombi generan patos zombi y vuelven a infectar el
+     suelo. Rómpelos todos y aparece el Rey zombi de la zona.
    - Derrota al Rey: la zona queda liberada. Gasta el pan en el Cuartel.
    ===================================================================== */
 'use strict';
@@ -22,23 +23,24 @@ const SAVE_KEY = 'patos_save_v1';
 const W = 2400, H = 1600, CELL = 40, GW = W / CELL, GH = H / CELL;
 const TAU = Math.PI * 2;
 
+// Un pato zombi distinto por zona, cada uno con su propia habilidad
 const TYPES = {
-  leafu:   { n: 'Leafu',   c: '#4dc04d', hp: 30,  sp: 95,  dmg: 10, r: 22, size: 58, ai: 'chase',   bread: 2 },
-  flamiki: { n: 'Flamiki', c: '#ee8130', hp: 22,  sp: 150, dmg: 8,  r: 20, size: 54, ai: 'trail',   bread: 2 },
-  bublo:   { n: 'Bublo',   c: '#4a90e2', hp: 30,  sp: 65,  dmg: 8,  r: 22, size: 58, ai: 'shooter', bread: 3 },
-  brakos:  { n: 'Brakos',  c: '#c08c3f', hp: 130, sp: 48,  dmg: 20, r: 32, size: 82, ai: 'charger', bread: 6 },
-  zappik:  { n: 'Zappik',  c: '#f7d02c', hp: 26,  sp: 70,  dmg: 12, r: 20, size: 54, ai: 'dasher',  bread: 3 },
-  veylo:   { n: 'Veylo',   c: '#9ec8e8', hp: 36,  sp: 110, dmg: 9,  r: 22, size: 60, ai: 'orbiter', bread: 3 },
+  podrido:    { n: 'Pato Podrido',    pl: 'PATOS PODRIDOS',    hab: 'Vienen en horda y se levantan una vez después de caer.',       c: '#6aa84f', hp: 30,  sp: 95,  dmg: 10, r: 22, ai: 'chase',   bread: 2 },
+  chamuscado: { n: 'Pato Chamuscado', pl: 'PATOS CHAMUSCADOS', hab: 'Corren muy rápido y dejan un rastro de fuego.',                c: '#ee8130', hp: 22,  sp: 150, dmg: 8,  r: 20, ai: 'trail',   bread: 2 },
+  ahogado:    { n: 'Pato Ahogado',    pl: 'PATOS AHOGADOS',    hab: 'Escupen burbujas de agua podrida que te ralentizan.',          c: '#4a90e2', hp: 30,  sp: 65,  dmg: 8,  r: 22, ai: 'shooter', bread: 3 },
+  acorazado:  { n: 'Pato Acorazado',  pl: 'PATOS ACORAZADOS',  hab: 'Enormes y duros. Se preparan y embisten en línea recta.',      c: '#c08c3f', hp: 100, sp: 48,  dmg: 20, r: 32, ai: 'charger', bread: 6 },
+  electrico:  { n: 'Pato Eléctrico',  pl: 'PATOS ELÉCTRICOS',  hab: 'Se mueven a saltos relámpago. Esquívalos en el último segundo.', c: '#f7d02c', hp: 26,  sp: 70,  dmg: 12, r: 20, ai: 'dasher',  bread: 3 },
+  fantasma:   { n: 'Pato Fantasma',   pl: 'PATOS FANTASMA',    hab: 'Te rodean lanzando plumas cortantes y a ratos se vuelven intangibles.', c: '#9ec8e8', hp: 36, sp: 110, dmg: 9, r: 22, ai: 'orbiter', bread: 3 },
 };
-const ORDER = ['leafu', 'flamiki', 'bublo', 'brakos', 'zappik', 'veylo'];
+const ORDER = ['podrido', 'chamuscado', 'ahogado', 'acorazado', 'electrico', 'fantasma'];
 
 const ZONES = [
-  { name: 'PRADERA SUSURRO', sub: 'Los Leafu han convertido el pasto en zarzas violetas.', clean: ['#5cb85c', '#4fa84f', '#68c068', '#56b056'], decor: 'tree', boss: 'leafu', king: 'LEAFU REY' },
-  { name: 'VOLCÁN BRASA', sub: 'La lava ya no es roja. Los Flamiki la han envenenado.', clean: ['#a0673f', '#8f5a36', '#b07450', '#98603a'], decor: 'rock', boss: 'flamiki', king: 'FLAMIKI INFERNAL' },
-  { name: 'LAGO ESPEJO', sub: 'El agua refleja un cielo que ya no existe.', clean: ['#6fb7c8', '#62a9ba', '#7cc4d4', '#69b0c0'], decor: 'reed', boss: 'bublo', king: 'BUBLO ABISAL' },
-  { name: 'CAÑÓN PIEDRAVIEJA', sub: 'Los Brakos aplastaron cada camino. Cuidado con sus cargas.', clean: ['#c89464', '#b88454', '#d4a070', '#c08c5c'], decor: 'pillar', boss: 'brakos', king: 'BRAKOS COLOSO' },
-  { name: 'LLANURA CHISPA', sub: 'El aire zumba. Los Zappik se mueven a saltos.', clean: ['#c8c070', '#b8b060', '#d4cc80', '#c0b868'], decor: 'rod', boss: 'zappik', king: 'ZAPPIK TORMENTA' },
-  { name: 'CIELOS DE VEYLO', sub: 'El último bastión. Aquí nació la Corrupción.', clean: ['#a8dcf0', '#98cce4', '#b4e4f4', '#a0d4ec'], decor: 'cloud', boss: 'veylo', king: 'VEYLO PRIMORDIAL' },
+  { name: 'GRANJA ABANDONADA', sub: 'Aquí empezó la Plaga. Los Patos Podridos se levantan una vez más: remátalos.', clean: ['#5cb85c', '#4fa84f', '#68c068', '#56b056'], decor: 'tree', boss: 'podrido', king: 'REY PODRIDO' },
+  { name: 'VOLCÁN BRASA', sub: 'Los Patos Chamuscados corren dejando fuego. No pises sus llamas.', clean: ['#a0673f', '#8f5a36', '#b07450', '#98603a'], decor: 'rock', boss: 'chamuscado', king: 'PATO INFERNAL' },
+  { name: 'PANTANO NEGRO', sub: 'Los Patos Ahogados escupen burbujas que te frenan. Muévete sin parar.', clean: ['#6fb7c8', '#62a9ba', '#7cc4d4', '#69b0c0'], decor: 'reed', boss: 'ahogado', king: 'CAPITÁN AHOGADO' },
+  { name: 'CAÑÓN PIEDRAVIEJA', sub: 'Los Patos Acorazados embisten. Cuando brillen en rojo, ¡apártate!', clean: ['#c89464', '#b88454', '#d4a070', '#c08c5c'], decor: 'pillar', boss: 'acorazado', king: 'PATO COLOSO' },
+  { name: 'CENTRAL CHISPA', sub: 'Los Patos Eléctricos saltan como rayos. Esquiva justo a tiempo.', clean: ['#c8c070', '#b8b060', '#d4cc80', '#c0b868'], decor: 'rod', boss: 'electrico', king: 'PATO TORMENTA' },
+  { name: 'NIEBLA ETERNA', sub: 'El último bastión. Los Patos Fantasma se vuelven intangibles: dispara cuando sean sólidos.', clean: ['#a8dcf0', '#98cce4', '#b4e4f4', '#a0d4ec'], decor: 'cloud', boss: 'fantasma', king: 'PATO PRIMORDIAL' },
 ];
 
 // Cada pato tiene su propia metralleta
@@ -65,7 +67,7 @@ const UPG = [
   { id: 'cool',   n: 'Agua de Charca',   d: '+25% refrigeración',      base: 20 },
   { id: 'eggs',   n: 'Nido de Huevos',   d: '+1 huevo-granada',        base: 35 },
   { id: 'magnet', n: 'Imán de Pan',      d: '+60% radio de recogida',  base: 15 },
-  { id: 'pure',   n: 'Pico Purificador', d: 'Los Auralis limpian más suelo al morir', base: 30 },
+  { id: 'pure',   n: 'Pico Purificador', d: 'Los zombis limpian más suelo al morir', base: 30 },
 ];
 const MAXLV = 5;
 const upCost = (u, lv) => Math.round(u.base * (1 + lv * .8));
@@ -145,29 +147,159 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------------
-// SPRITES DE LOS AURALIS (las imágenes del proyecto, teñidas de Corrupción)
+// PATOS ZOMBI (la Plaga ha infectado a los patos: mismo estilo que
+// los protagonistas, pero podridos y con un rasgo propio por zona)
 // ---------------------------------------------------------------------
-const SPR = {};
-function loadSprites() {
-  return Promise.all(ORDER.map(id => new Promise(res => {
-    const img = new Image();
-    img.onload = () => { SPR[id] = buildSprite(img, TYPES[id].size); res(); };
-    img.onerror = () => res();
-    img.src = '../assets/img/' + id + '.png';
-  })));
+const ZSKIN = {
+  podrido:   { body: '#8aa872', belly: '#c6d6a4', head: '#7f9e68' },
+  chamuscado: { body: '#a8785c', belly: '#d6b394', head: '#94664c' },
+  ahogado:   { body: '#7f9cb2', belly: '#bfd0dc', head: '#7393aa' },
+  acorazado:  { body: '#8c7c64', belly: '#bcac8c', head: '#7e6e58' },
+  electrico:  { body: '#aaa274', belly: '#d4cc9c', head: '#9c9466' },
+  fantasma:   { body: '#a2b6c4', belly: '#dae6ee', head: '#94aab8' },
+};
+
+function dots(g, list) {
+  g.beginPath();
+  for (const [x, y, r] of list) { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); }
+  g.fill();
 }
-function buildSprite(img, h) {
-  const k = 2; // resolución extra para cuando se dibujan grandes (jefes)
-  const w = Math.round(h * img.width / img.height);
-  const mk = (fill) => {
-    const c = document.createElement('canvas'); c.width = w * k * 2; c.height = h * k * 2;
-    const g = c.getContext('2d');
-    g.drawImage(img, 0, 0, c.width, c.height);
-    g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = fill; g.fillRect(0, 0, c.width, c.height);
-    return c;
-  };
-  return { w, h, corr: mk('rgba(110,30,170,.42)'), flash: mk('rgba(255,255,255,.9)') };
+
+// Dibuja un pato zombi centrado en el origen, mirando a la derecha (dir = 1) o izquierda (-1)
+function drawZombieDuck(g, type, t, dir, o = {}) {
+  const Z = ZSKIN[type], fl = o.flash;
+  const C = c => fl ? '#ffffff' : c;
+  const stroke = '#2a2640';
+  const sp = o.fast ? 9 : 5;
+  const bob = Math.abs(Math.sin(t * sp)) * 2.5;
+  const step = Math.sin(t * sp) * 4;
+  g.save(); g.scale(dir, 1);
+  g.lineWidth = 3; g.strokeStyle = stroke; g.lineJoin = 'round'; g.lineCap = 'round';
+  // patas (una arrastrada)
+  g.fillStyle = C('#b0784e');
+  g.beginPath(); g.ellipse(-6 + step, 16, 6, 3, 0, 0, TAU); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(7 - step * .4, 16, 6, 3, .2, 0, TAU); g.fill(); g.stroke();
+  // cuerpo encorvado, balanceándose
+  g.translate(0, -bob); g.rotate(.1 + Math.sin(t * sp * .5) * .07);
+  // cola desplumada
+  g.fillStyle = C(Z.body);
+  g.beginPath(); g.moveTo(-17, -2); g.lineTo(-27, -11); g.lineTo(-22, -4); g.lineTo(-29, -1); g.lineTo(-19, 6); g.closePath(); g.fill(); g.stroke();
+  // bufanda espectral del Pato Fantasma (detrás)
+  if (type === 'fantasma') {
+    const w = Math.sin(t * 6) * 4;
+    g.fillStyle = C('rgba(158,200,232,.85)');
+    g.beginPath(); g.moveTo(2, -6); g.quadraticCurveTo(-14, -8 + w, -32, -2 - w); g.lineTo(-30, 4 - w); g.quadraticCurveTo(-14, 0 + w, 2, 0); g.closePath(); g.fill(); g.stroke();
+  }
+  // cuerpo
+  g.fillStyle = C(Z.body); g.beginPath(); g.ellipse(0, 2, 20, 15, 0, 0, TAU); g.fill(); g.stroke();
+  g.fillStyle = C(Z.belly); g.beginPath(); g.ellipse(4, 7, 12, 7, 0, 0, TAU); g.fill();
+  if (!fl) {
+    // agujero con costillas
+    g.fillStyle = '#3a1f3a'; g.beginPath(); g.ellipse(6, 7, 6, 4, 0, 0, TAU); g.fill();
+    g.strokeStyle = '#efe6d2'; g.lineWidth = 1.6;
+    for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(2 + (i + 1) * 3.2, 4); g.quadraticCurveTo(3.5 + (i + 1) * 3.2, 7, 2 + (i + 1) * 3.2, 10); g.stroke(); }
+    // manchas de Corrupción
+    g.fillStyle = 'rgba(176,76,255,.75)';
+    dots(g, [[-10, 7, 3], [-4, -8, 2.2], [-15, -3, 1.8]]);
+    // costura
+    g.strokeStyle = stroke; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(-14, -6); g.lineTo(-3, -11); g.stroke();
+    for (let i = 0; i < 4; i++) { const x = -13 + i * 3.2, y = -6.5 - i * 1.4; g.beginPath(); g.moveTo(x - 1, y - 2.5); g.lineTo(x + 1, y + 2.5); g.stroke(); }
+    g.lineWidth = 3;
+  }
+  g.strokeStyle = stroke;
+  // ala estirada hacia delante (brazo de zombi)
+  const reach = Math.sin(t * sp + 1) * 2;
+  g.fillStyle = C(Z.body);
+  g.beginPath(); g.ellipse(13, 2 + reach, 13, 5, -.05, 0, TAU); g.fill(); g.stroke();
+  g.lineWidth = 2;
+  g.beginPath(); g.moveTo(25, 0 + reach); g.lineTo(30, -2 + reach); g.moveTo(25, 4 + reach); g.lineTo(30, 5 + reach); g.stroke();
+  g.lineWidth = 3;
+
+  // ---- cabeza ladeada ----
+  g.save(); g.translate(9, -15); g.rotate(.28 + Math.sin(t * 3) * .1);
+  g.fillStyle = C(Z.head); g.beginPath(); g.arc(0, 0, 12, 0, TAU); g.fill(); g.stroke();
+  if (!fl) { g.fillStyle = 'rgba(176,76,255,.6)'; g.beginPath(); g.arc(-6, 4, 2.5, 0, TAU); g.fill(); }
+  // pico roto con la mandíbula colgando
+  const jaw = 2 + Math.abs(Math.sin(t * 4)) * 2;
+  g.fillStyle = C('#3a1f3a'); g.beginPath(); g.moveTo(9, 0); g.lineTo(22, 1); g.lineTo(20, 4 + jaw); g.lineTo(9, 5); g.closePath(); g.fill();
+  g.fillStyle = C('#d0843f');
+  g.beginPath(); g.moveTo(7, -5); g.quadraticCurveTo(18, -6, 25, -2); g.lineTo(21, -1); g.lineTo(23, 1); g.lineTo(9, 1); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(9, 4); g.lineTo(21, 3 + jaw); g.lineTo(19, 7 + jaw); g.lineTo(9, 8); g.closePath(); g.fill(); g.stroke();
+  if (!fl) { // babas de Corrupción
+    const dr = (t * 1.3) % 1;
+    g.fillStyle = '#c04cff'; g.beginPath(); g.ellipse(17, 8 + jaw + dr * 6, 1.6, 2 + dr * 2, 0, 0, TAU); g.fill();
+  }
+  // ojo
+  if (o.xeye && !o.boss) {
+    g.strokeStyle = C('#111'); g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(1, -6); g.lineTo(7, 0); g.moveTo(7, -6); g.lineTo(1, 0); g.stroke();
+  } else {
+    const ec = o.boss || o.elite ? '#ff3b5c' : '#d46bff';
+    g.fillStyle = C(o.boss || o.elite ? 'rgba(255,59,92,.35)' : 'rgba(212,107,255,.35)'); g.beginPath(); g.arc(4, -3, 7, 0, TAU); g.fill();
+    g.fillStyle = C('#1a1024'); g.beginPath(); g.arc(4, -3, 4.2, 0, TAU); g.fill();
+    g.fillStyle = C(ec); g.beginPath(); g.arc(4.5, -3, 2.6, 0, TAU); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(5.3, -3.8, .9, 0, TAU); g.fill();
+  }
+  // ceja de enfado
+  g.strokeStyle = '#111'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-1, -10); g.lineTo(9, -6); g.stroke();
+  g.strokeStyle = stroke; g.lineWidth = 3;
+  // rasgo de cada tipo de pato zombi
+  switch (type) {
+    case 'podrido': { // seta creciendo en la cabeza y moscas alrededor
+      g.fillStyle = C('#e8dcc0');
+      g.beginPath(); g.moveTo(-5, -10); g.lineTo(-6, -18); g.lineTo(-2, -18); g.lineTo(-1, -11); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = C('#8a3a6a');
+      g.beginPath(); g.moveTo(-13, -17); g.quadraticCurveTo(-4, -30, 6, -17); g.closePath(); g.fill(); g.stroke();
+      if (!fl) {
+        g.fillStyle = '#f4e6ff'; dots(g, [[-7, -21, 1.6], [-1, -23, 1.3], [2, -19, 1.1]]);
+        g.fillStyle = '#1a1024';
+        for (let i = 0; i < 3; i++) { const a = t * (4 + i) + i * 2.1; dots(g, [[Math.cos(a) * 16, -16 + Math.sin(a * 1.3) * 7, 1.3]]); }
+      }
+      break; }
+    case 'chamuscado': { // cresta de fuego
+      const f = Math.sin(t * 18) * 2;
+      g.fillStyle = C('#ee8130');
+      g.beginPath(); g.moveTo(-10, -7); g.lineTo(-12, -20 + f); g.lineTo(-5, -14); g.lineTo(-2, -25 - f); g.lineTo(2, -14); g.lineTo(8, -21 + f); g.lineTo(7, -9); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = C('#ffd93d');
+      g.beginPath(); g.moveTo(-6, -10); g.lineTo(-2, -19 - f); g.lineTo(2, -11); g.closePath(); g.fill();
+      break; }
+    case 'ahogado': // gafas de buceo rotas
+      g.strokeStyle = C('#2a4a7a'); g.lineWidth = 3;
+      g.beginPath(); g.moveTo(-12, -2); g.lineTo(-1, -4); g.stroke();
+      g.strokeStyle = stroke; g.fillStyle = C('rgba(74,144,226,.45)');
+      g.beginPath(); g.arc(4, -3, 6.5, 0, TAU); g.fill(); g.stroke();
+      if (!fl) { g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(1, -8); g.lineTo(4, -4); g.lineTo(2, 0); g.stroke(); }
+      g.strokeStyle = C('#bfe0ff'); g.lineWidth = 2; g.fillStyle = C('rgba(120,180,255,.35)');
+      g.beginPath(); g.arc(-4, -18 - ((t * 10) % 8), 3, 0, TAU); g.fill(); g.stroke();
+      break;
+    case 'acorazado': // casco de piedra agrietado
+      g.fillStyle = C('#c08c3f');
+      g.beginPath(); g.arc(0, -3, 13.5, Math.PI * 1.02, -.05); g.lineTo(12, -4); g.lineTo(-13, -4); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-8, -13); g.lineTo(-13, -21); g.lineTo(-4, -15); g.closePath(); g.fill(); g.stroke();
+      if (!fl) { g.strokeStyle = '#5a3a1a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(3, -16); g.lineTo(1, -10); g.lineTo(5, -6); g.stroke(); }
+      break;
+    case 'electrico': { // cresta de rayo
+      g.fillStyle = C('#f7d02c');
+      g.beginPath(); g.moveTo(-6, -9); g.lineTo(-1, -26); g.lineTo(0, -17); g.lineTo(7, -19); g.lineTo(1, -8); g.closePath(); g.fill(); g.stroke();
+      if (!fl && Math.sin(t * 25) > .4) { g.strokeStyle = '#fff27a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(8, -22); g.lineTo(12, -26); g.lineTo(10, -28); g.lineTo(14, -32); g.stroke(); }
+      break; }
+    case 'fantasma': // aureola rota
+      g.strokeStyle = C('#e8f6ff'); g.lineWidth = 2.5;
+      g.beginPath(); g.ellipse(-1, -17 + Math.sin(t * 3) * 1.5, 10, 3, -.2, .3, TAU - .6); g.stroke();
+      break;
+  }
+  g.strokeStyle = stroke; g.lineWidth = 3;
+  // corona corrupta del Rey
+  if (o.boss) {
+    g.save(); g.translate(-1, -13); g.rotate(-.15);
+    g.fillStyle = C('#ffd93d');
+    g.beginPath(); g.moveTo(-9, 0); g.lineTo(-10, -11); g.lineTo(-5, -5); g.lineTo(0, -13); g.lineTo(5, -5); g.lineTo(10, -11); g.lineTo(9, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = C('#b04cff'); dots(g, [[0, -3, 2.2], [-6, -3, 1.6], [6, -3, 1.6]]);
+    g.restore();
+  }
+  g.restore();
+  g.restore();
 }
 
 // ---------------------------------------------------------------------
@@ -312,7 +444,7 @@ function updateHud() {
   $('#zoneinfo .zn').textContent = `ZONA ${S.zone + 1}/6 · ${z.name}`;
   const alive = nests.filter(n => n.hp > 0).length;
   $('#zoneinfo .zp').innerHTML = zoneState === 'nests'
-    ? `NIDOS DE CORRUPCIÓN: <em>${alive}</em> · PURIFICADO ${Math.round(purePct() * 100)}%`
+    ? `NIDOS ZOMBI: <em>${alive}</em> · PURIFICADO ${Math.round(purePct() * 100)}%`
     : zoneState === 'boss' ? `¡DERROTA AL REY! · PURIFICADO ${Math.round(purePct() * 100)}%` : '¡ZONA LIBERADA!';
   const bb = $('#zoneinfo .bossbar');
   bb.classList.toggle('hidden', !(boss && boss.hp > 0));
@@ -445,7 +577,7 @@ function makePlayer(d, idx, x, y) {
 function spawnEnemy(type, x, y, elite = false) {
   const T = TYPES[type], z = S.zone, mult = (1 + z * .35) * (S.coop ? 1.3 : 1) * (elite ? 3 : 1);
   const e = { type, T, x, y, vx: 0, vy: 0, r: T.r * (elite ? 1.3 : 1), hp: T.hp * mult, maxhp: T.hp * mult, sp: T.sp * rand(.9, 1.1) * (1 + z * .04),
-    dmg: T.dmg * (1 + z * .15), flash: 0, t: rand(0, 5), cd: rand(.5, 2), st: 0, ang: rand(0, TAU), face: 1, elite, spawn: .4, kx: 0, ky: 0 };
+    dmg: T.dmg * (1 + z * .15), flash: 0, t: rand(0, 5), cd: rand(.5, 2), st: 0, ang: rand(0, TAU), face: 1, elite, spawn: .4, kx: 0, ky: 0, xeye: Math.random() < .35 };
   enemies.push(e);
   burst(x, y, 10, '#b04cff', 140, .5);
   return e;
@@ -579,7 +711,7 @@ function updatePlayer(p, dt) {
     p.aim = Math.atan2(mouse.wy - (p.y - 2), mouse.wx - p.x);
     wantFire = mouse.down || keys['j'];
   } else {
-    // J2: apuntado automático al Auralis/nido más cercano
+    // J2: apuntado automático al zombi/nido más cercano
     let tgt = null, bd = 560 * 560;
     for (const e of enemies) { const d = dist2(e, p); if (d < bd) { bd = d; tgt = e; } }
     if (!tgt) for (const n of nests) if (n.hp > 0) { const d = dist2(n, p); if (d < bd) { bd = d; tgt = n; } }
@@ -686,6 +818,8 @@ function updateEnemies(dt) {
           if (e.stT <= 0) { e.st = 0; e.cd = rand(.7, 1.1); } }
         break;
       case 'orbiter': {
+        // Pato Fantasma: a ratos se vuelve intangible (las balas lo atraviesan)
+        e.ghost = Math.sin(e.t * 1.4) > .45;
         e.ang += dt * .9;
         const tx = p.x + Math.cos(e.ang) * 250, ty = p.y + Math.sin(e.ang) * 250;
         const ex = tx - e.x, ey = ty - e.y, el = Math.hypot(ex, ey) || 1;
@@ -719,12 +853,12 @@ function updateBoss(b, p, dx, dy, d, dt) {
   if (b.charge > 0) {
     b.charge -= dt; b.vx = b.cx * 600; b.vy = b.cy * 600;
     if (Math.random() < .7) part(b.x + rand(-40, 40), b.y + 50, 0, -30, .5, b.T.c, 8);
-    if (type === 'flamiki' && Math.random() < .6) fires.push({ x: b.x, y: b.y + 30, r: 26, life: 3 });
+    if (type === 'chamuscado' && Math.random() < .6) fires.push({ x: b.x, y: b.y + 30, r: 26, life: 3 });
     return;
   }
   b.vx = dx / d * b.sp * (enraged ? 1.4 : 1); b.vy = dy / d * b.sp * (enraged ? 1.4 : 1);
-  if (type === 'flamiki' && Math.random() < dt * 6) fires.push({ x: b.x, y: b.y + 30, r: 22, life: 3 });
-  if (type === 'veylo') { b.ang += dt; b.vx += Math.cos(b.ang) * 120; b.vy += Math.sin(b.ang) * 120; }
+  if (type === 'chamuscado' && Math.random() < dt * 6) fires.push({ x: b.x, y: b.y + 30, r: 22, life: 3 });
+  if (type === 'fantasma') { b.ang += dt; b.vx += Math.cos(b.ang) * 120; b.vy += Math.sin(b.ang) * 120; }
   if (b.st > 0) { // ráfaga en espiral en curso
     b.st -= dt; b.spT = (b.spT || 0) - dt;
     if (b.spT <= 0) { b.spT = enraged ? .06 : .09; b.pat += .32; for (let k = 0; k < 2; k++) eshot(b, b.pat + k * Math.PI, 230); }
@@ -741,15 +875,15 @@ function updateBoss(b, p, dx, dy, d, dt) {
   } else if (pt === 'spiral') { b.st = 1.6; }
   else if (pt === 'summon') {
     const n = enraged ? 5 : 3;
-    for (let i = 0; i < n; i++) { const a = rand(0, TAU); spawnEnemy(pick(ORDER.slice(0, S.zone + 1)), clamp(b.x + Math.cos(a) * 130, 40, W - 40), clamp(b.y + Math.sin(a) * 130, 40, H - 40)); }
+    for (let i = 0; i < n; i++) { const a = rand(0, TAU); spawnEnemy(b.type, clamp(b.x + Math.cos(a) * 130, 40, W - 40), clamp(b.y + Math.sin(a) * 130, 40, H - 40)); }
     AU.roar();
   } else if (pt === 'charge') { b.charge = .9; b.cx = dx / d; b.cy = dy / d; shake(6); AU.roar(); }
   else { // ataque propio de cada rey
-    if (type === 'leafu') { for (let i = 0; i < 8; i++) { const a = a0 + rand(-.6, .6); ebullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * rand(200, 320), vy: Math.sin(a) * rand(200, 320), r: 9, dmg: 14, life: 3, kind: 'leaf' }); } }
-    else if (type === 'flamiki') { for (let i = 0; i < 10; i++) { const a = rand(0, TAU), r = rand(80, 260); fires.push({ x: p.x + Math.cos(a) * r * .5, y: p.y + Math.sin(a) * r * .5, r: 30, life: 2.5, warn: .8 }); } }
-    else if (type === 'bublo') { for (let i = -2; i <= 2; i++) { const a = a0 + i * .22; ebullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, r: 20, dmg: 18, life: 4, kind: 'bubble', slow: 2 }); } }
-    else if (type === 'brakos') { waves.push({ x: b.x, y: b.y, r: 40, max: 520, sp: 340, dmg: 22, hit: new Set() }); shake(16); AU.boom(); }
-    else if (type === 'zappik') { // teletransporte junto al pato y anillo eléctrico
+    if (type === 'podrido') { for (let i = 0; i < 8; i++) { const a = a0 + rand(-.6, .6); ebullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * rand(200, 320), vy: Math.sin(a) * rand(200, 320), r: 9, dmg: 14, life: 3, kind: 'leaf' }); } }
+    else if (type === 'chamuscado') { for (let i = 0; i < 10; i++) { const a = rand(0, TAU), r = rand(80, 260); fires.push({ x: p.x + Math.cos(a) * r * .5, y: p.y + Math.sin(a) * r * .5, r: 30, life: 2.5, warn: .8 }); } }
+    else if (type === 'ahogado') { for (let i = -2; i <= 2; i++) { const a = a0 + i * .22; ebullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, r: 20, dmg: 18, life: 4, kind: 'bubble', slow: 2 }); } }
+    else if (type === 'acorazado') { waves.push({ x: b.x, y: b.y, r: 40, max: 520, sp: 340, dmg: 22, hit: new Set() }); shake(16); AU.boom(); }
+    else if (type === 'electrico') { // teletransporte junto al pato y anillo eléctrico
       burst(b.x, b.y, 30, '#fff27a', 300);
       const a = rand(0, TAU); b.x = clamp(p.x + Math.cos(a) * 260, 80, W - 80); b.y = clamp(p.y + Math.sin(a) * 260, 80, H - 80);
       burst(b.x, b.y, 30, '#fff27a', 300);
@@ -770,12 +904,21 @@ function damageEnemy(e, dmg, fromX, fromY) {
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
+  // Pato Podrido: la primera vez que cae, se vuelve a levantar
+  if (e.type === 'podrido' && !e.boss && !e.revived) {
+    e.revived = true; e.hp = e.maxhp * .5; e.spawn = e.spawnMax = .9; e.kx = e.ky = 0;
+    feathers(e.x, e.y, 6, ZSKIN.podrido.body); burst(e.x, e.y, 10, '#b04cff', 120, .5);
+    ftext(e.x, e.y - e.r - 20, '¡SE LEVANTA!', '#c6d6a4');
+    AU.die();
+    return;
+  }
   e.dead = true;
   S.kills++;
   if (e.boss) { bossDown(e); return; }
   const cells = (e.T.ai === 'charger' ? 3 : 2) + Math.floor(lv('pure') / 2) + (e.elite ? 2 : 0);
   purify(e.x, e.y, cells);
   burst(e.x, e.y, 18, e.T.c, 260, .6, 5); burst(e.x, e.y, 10, '#b04cff', 180, .5, 4);
+  feathers(e.x, e.y, 8, ZSKIN[e.type].body);
   AU.die(); shake(3);
   const n = e.T.bread * (e.elite ? 4 : 1);
   for (let i = 0; i < n; i++) pickups.push({ x: e.x + rand(-12, 12), y: e.y + rand(-12, 12), vx: rand(-120, 120), vy: rand(-120, 120), kind: 'bread', t: 0 });
@@ -785,7 +928,7 @@ function killEnemy(e) {
 function bossDown(b) {
   boss.hp = 0; zoneState = 'purge';
   AU.boom(); AU.win(); shake(30);
-  for (let i = 0; i < 6; i++) setTimeout(() => { burst(b.x + rand(-60, 60), b.y + rand(-60, 60), 40, pick([b.T.c, '#b04cff', '#fff']), 450, 1, 7); AU.boom(); }, i * 160);
+  for (let i = 0; i < 6; i++) setTimeout(() => { burst(b.x + rand(-60, 60), b.y + rand(-60, 60), 40, pick([b.T.c, '#b04cff', '#fff']), 450, 1, 7); feathers(b.x + rand(-50, 50), b.y + rand(-50, 50), 10, ZSKIN[b.type].body); AU.boom(); }, i * 160);
   for (let i = 0; i < 40; i++) pickups.push({ x: b.x, y: b.y, vx: rand(-300, 300), vy: rand(-300, 300), kind: 'bread', t: 0 });
   enemies.forEach(e => { if (!e.boss && !e.dead) { e.dead = true; burst(e.x, e.y, 12, e.T.c, 200); } });
   ebullets = [];
@@ -795,7 +938,7 @@ function bossDown(b) {
 
 function updateNests(dt) {
   if (zoneState !== 'nests') return;
-  const typesAvail = ORDER.slice(0, S.zone + 1), cur = ORDER[S.zone];
+  const cur = ORDER[S.zone]; // cada zona solo tiene su propio pato zombi
   const cap = 9 + S.zone * 3 + (S.coop ? 4 : 0);
   for (const n of nests) {
     if (n.hp <= 0) continue;
@@ -809,9 +952,8 @@ function updateNests(dt) {
     const near = players.some(p => p.alive && Math.hypot(p.x - n.x, p.y - n.y) < 1100);
     if (n.spT <= 0 && enemies.length < cap && near) {
       n.spT = rand(2.2, 3.6) - S.zone * .2;
-      const type = Math.random() < .45 ? cur : pick(typesAvail);
       const a = rand(0, TAU);
-      spawnEnemy(type, n.x + Math.cos(a) * 60, n.y + Math.sin(a) * 60, Math.random() < .04 + S.zone * .01);
+      spawnEnemy(cur, n.x + Math.cos(a) * 60, n.y + Math.sin(a) * 60, Math.random() < .04 + S.zone * .01);
     }
   }
 }
@@ -845,7 +987,7 @@ function updateBullets(dt) {
     for (const ob of obstacles) if ((b.x - ob.x) ** 2 + (b.y - ob.y) ** 2 < ob.r * ob.r) { b.life = 0; part(b.x, b.y, rand(-60, 60), rand(-60, 60), .2, '#ddd', 3); break; }
     if (b.life <= 0) continue;
     for (const e of enemies) {
-      if (e.dead || e.spawn > 0 || b.hit.has(e)) continue;
+      if (e.dead || e.spawn > 0 || e.ghost || b.hit.has(e)) continue;
       if ((b.x - e.x) ** 2 + (b.y - e.y) ** 2 < (e.r + 4) ** 2) {
         b.hit.add(e); damageEnemy(e, b.dmg, b.x - b.vx * .02, b.y - b.vy * .02);
         part(b.x, b.y, -b.vx * .1 + rand(-50, 50), -b.vy * .1 + rand(-50, 50), .25, e.T.c, 4);
@@ -868,7 +1010,7 @@ function updateBullets(dt) {
   }
   ebullets = ebullets.filter(b => b.life > 0 && b.x > -50 && b.y > -50 && b.x < W + 50 && b.y < H + 50);
 
-  // ondas de choque del Brakos Coloso
+  // ondas de choque del Pato Coloso
   for (const w of waves) {
     w.r += w.sp * dt;
     for (const p of players) if (p.alive && !w.hit.has(p)) { const d = Math.hypot(p.x - w.x, p.y - w.y); if (Math.abs(d - w.r) < 22) { w.hit.add(p); hurtPlayer(p, w.dmg, w.x, w.y); } }
@@ -885,7 +1027,7 @@ function updateEggs(dt) {
       AU.boom(); shake(12);
       burst(x, y, 40, '#ffd93d', 380, .7, 6); burst(x, y, 25, '#fff6dc', 300, .6, 5); burst(x, y, 10, '#ee8130', 200, .5, 8);
       for (let i = 0; i < 8; i++) part(x, y, rand(-200, 200), rand(-300, -100), 1, '#fff6dc', 6, 500, 'shell');
-      for (const e of enemies) if (!e.dead && Math.hypot(e.x - x, e.y - y) < r + e.r) damageEnemy(e, e.boss ? dmg * .6 : dmg, x, y);
+      for (const e of enemies) if (!e.dead && !e.ghost && e.spawn <= 0 && Math.hypot(e.x - x, e.y - y) < r + e.r) damageEnemy(e, e.boss ? dmg * .6 : dmg, x, y);
       for (const n of nests) if (n.hp > 0 && Math.hypot(n.x - x, n.y - y) < r + n.r) hitNest(n, dmg * 1.2);
       purify(x, y, Math.round(r / CELL));
       fires.push({ x, y, r: r * .9, life: .35, boom: true });
@@ -896,7 +1038,7 @@ function updateEggs(dt) {
 }
 
 function updateMisc(dt) {
-  // fuego (Flamiki)
+  // fuego (Patos Chamuscados)
   for (const f of fires) {
     f.life -= dt;
     if (f.warn > 0) { f.warn -= dt; continue; }
@@ -948,7 +1090,7 @@ function updateZone(dt) {
       purge = null; zoneState = 'clear'; zoneT = 0;
       for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) setCell(x, y, 0);
       players.forEach(p => { if (!p.alive) { p.alive = true; p.hp = p.maxhp * .5; } });
-      banner('¡ZONA LIBERADA!', 'La Corrupción retrocede. El mundo vuelve a respirar aquí.');
+      banner('¡ZONA LIBERADA!', 'La Plaga retrocede. El mundo vuelve a respirar aquí.');
     }
   }
   if (zoneState === 'clear' && zoneT > 3.2 && mode === 'play') {
@@ -1016,7 +1158,7 @@ function render() {
     ctx.beginPath(); ctx.moveTo(b.x - b.vx * .018, b.y - b.vy * .018); ctx.lineTo(b.x, b.y); ctx.stroke();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x - b.vx * .008, b.y - b.vy * .008); ctx.lineTo(b.x, b.y); ctx.stroke();
   }
-  // balas de los Auralis
+  // balas de los patos zombi
   for (const b of ebullets) drawEBullet(b);
 
   // huevos en vuelo
@@ -1098,11 +1240,9 @@ function drawPlayer(p) {
 }
 
 function drawEnemy(e) {
-  const spr = SPR[e.type];
-  const scaleK = e.boss ? 2.6 : e.elite ? 1.3 : 1;
-  const sq = 1 + Math.sin(e.t * (e.boss ? 4 : 10)) * .05;
   ctx.save(); ctx.translate(e.x, e.y);
-  if (e.spawn > 0) { const k = 1 - e.spawn / (e.boss ? 1.5 : .4); ctx.globalAlpha = k; ctx.scale(k, k); }
+  if (e.spawn > 0) { const k = 1 - e.spawn / (e.spawnMax || (e.boss ? 1.5 : .4)); ctx.globalAlpha = k; ctx.scale(k, k); }
+  else if (e.ghost) ctx.globalAlpha = .3 + Math.sin(time * 20) * .05;
   // aura de corrupción
   const ar = e.r * (e.boss ? 1.6 : 1.3);
   const g = ctx.createRadialGradient(0, e.r * .5, 2, 0, e.r * .5, ar);
@@ -1110,14 +1250,11 @@ function drawEnemy(e) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, e.r * .5, ar, 0, TAU); ctx.fill();
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, e.r * .9, e.r, e.r * .3, 0, 0, TAU); ctx.fill();
   if (e.T.ai === 'charger' && e.st === 1) { ctx.fillStyle = 'rgba(255,60,60,.35)'; ctx.beginPath(); ctx.arc(0, 0, e.r * 1.4, 0, TAU); ctx.fill(); }
-  if (spr) {
-    const w = spr.w * scaleK, h = spr.h * scaleK;
-    ctx.scale(e.face, 1);
-    ctx.drawImage(e.flash > 0 ? spr.flash : spr.corr, -w / 2, -h * .62 * sq, w, h * sq);
-  } else {
-    ctx.fillStyle = e.flash > 0 ? '#fff' : e.T.c; ctx.strokeStyle = '#2a2640'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, e.r, 0, TAU); ctx.fill(); ctx.stroke();
-  }
+  // pato zombi (el Pato Fantasma flota)
+  const s = e.boss ? 3.2 : e.r / 20;
+  if (e.T.ai === 'orbiter') ctx.translate(0, -8 * s + Math.sin(e.t * 3) * 3);
+  ctx.scale(s, s);
+  drawZombieDuck(ctx, e.type, e.t, -e.face, { flash: e.flash > 0, boss: e.boss, elite: e.elite, xeye: e.xeye, fast: e.T.ai === 'dasher' || e.T.ai === 'trail' });
   ctx.restore();
   // barra de vida para élites
   if (e.elite && !e.boss && e.hp < e.maxhp) {
@@ -1230,7 +1367,7 @@ function openSelect(playerIdx = 0) {
   mode = 'select'; showHud(false);
   const taken = S.ducks.slice(0, playerIdx);
   const html = `<h1>ESCUADRÓN CUAC</h1>
-    <div class="sub">${S.coop ? `<b>JUGADOR ${playerIdx + 1}</b>, ` : ''}elige a tu pato. Los Auralis han devorado el mundo:<br>es hora de recuperarlo a ráfagas.</div>
+    <div class="sub">${S.coop ? `<b>JUGADOR ${playerIdx + 1}</b>, ` : ''}elige a tu pato. Una Plaga ha convertido a los demás patos en zombis:<br>es hora de recuperar el mundo a ráfagas.</div>
     <div class="ducks">${DUCKS.map(d => `
       <div class="opt duck ${taken.includes(d.id) ? 'dis' : ''}">
         ${taken.includes(d.id) ? '<span class="taken">J1</span>' : ''}
@@ -1275,7 +1412,7 @@ function openShop() {
     }).join('');
     const Z = ZONES[S.zone];
     const html = `<h1 class="green">CUARTEL DE LA CHARCA</h1>
-      <div class="sub">Zona liberada. Los patos supervivientes te ofrecen mejoras a cambio de pan.<br>Siguiente destino: <b>ZONA ${S.zone + 1} · ${Z.name}</b> (el ${TYPES[Z.boss].n} manda allí).</div>
+      <div class="sub">Zona liberada. Los patos supervivientes te ofrecen mejoras a cambio de pan.<br>Siguiente destino: <b>ZONA ${S.zone + 1} · ${Z.name}</b> <br>Allí te esperan los <b>${TYPES[Z.boss].pl}</b>: ${TYPES[Z.boss].hab}</div>
       <div class="mtitle">MEJORAS DEL ESCUADRÓN ${S.coop ? '(para los dos patos)' : ''}</div>
       <div class="shop">${ups}</div>
       <div class="shopfoot"><div class="wallet">PAN: ${S.bread}</div><div class="opt">¡A LA BATALLA! ▶</div></div>`;
@@ -1321,9 +1458,9 @@ function gameOver() {
   if (mode === 'dead' || mode === 'win' || mode === 'shop' || players.some(p => p.alive)) return;
   closePanel();
   mode = 'dead'; showHud(false);
-  const html = `<h1 class="red">LOS AURALIS OS HAN DEVORADO</h1>
+  const html = `<h1 class="red">LOS PATOS ZOMBI OS HAN DEVORADO</h1>
     <div class="sub">Las plumas se las lleva el viento... pero el Escuadrón Cuac nunca se rinde.</div>
-    <div class="stats"><div>Zona <b>${S.zone + 1}/6</b></div><div>Auralis abatidos <b>${S.kills}</b></div><div>Pan <b>${S.bread}</b></div><div>Purificado <b>${Math.round(purePct() * 100)}%</b></div></div>
+    <div class="stats"><div>Zona <b>${S.zone + 1}/6</b></div><div>Zombis abatidos <b>${S.kills}</b></div><div>Pan <b>${S.bread}</b></div><div>Purificado <b>${Math.round(purePct() * 100)}%</b></div></div>
     <div class="btns"><div class="opt">REINTENTAR ZONA</div><div class="opt">VOLVER AL MENÚ</div></div>`;
   openPanel(html);
   on(menu.opts[0], () => { closePanel(); restartZone(); });
@@ -1335,8 +1472,8 @@ function victory() {
   localStorage.removeItem(SAVE_KEY);
   const m = Math.floor(S.time / 60), s = Math.floor(S.time % 60);
   const html = `<h1 class="green">¡EL MUNDO VUELVE A RESPIRAR!</h1>
-    <div class="sub">El Veylo Primordial ha caído y con él la última semilla de Corrupción.<br>Los ríos vuelven a ser azules, la hierba verde y el pan... abundante.<br><b>El Escuadrón Cuac ha salvado el mundo de Auralis.</b></div>
-    <div class="stats"><div>Auralis abatidos <b>${S.kills}</b></div><div>Tiempo <b>${m}:${String(s).padStart(2, '0')}</b></div><div>Pan sobrante <b>${S.bread}</b></div><div>Patos <b>${S.ducks.length}</b></div></div>
+    <div class="sub">El Pato Primordial ha caído y con él la última semilla de la Plaga.<br>Los ríos vuelven a ser azules, la hierba verde y el pan... abundante.<br><b>El Escuadrón Cuac ha salvado el mundo de los patos zombi.</b></div>
+    <div class="stats"><div>Zombis abatidos <b>${S.kills}</b></div><div>Tiempo <b>${m}:${String(s).padStart(2, '0')}</b></div><div>Pan sobrante <b>${S.bread}</b></div><div>Patos <b>${S.ducks.length}</b></div></div>
     <div class="btns"><div class="opt">NUEVA PARTIDA</div><div class="opt">VOLVER AL MENÚ</div></div>`;
   openPanel(html);
   on(menu.opts[0], () => { closePanel(); S = newSave(S.coop); openSelect(0); });
@@ -1364,10 +1501,11 @@ if (/[?&]debug\b/.test(location.search)) window.__patos = {
   god: () => players.forEach(p => { p.hp = p.maxhp = 99999; }),
   killNests: () => nests.forEach(n => n.hp > 0 && hitNest(n, 1e9)),
   killBoss: () => boss && boss.hp > 0 && damageEnemy(boss, 1e9, boss.x, boss.y),
+  pull: () => enemies.forEach((e, i) => { const a = i * 1.3, r = e.boss ? 330 : 160 + (i % 3) * 60; e.x = players[0].x + Math.cos(a) * r; e.y = players[0].y + Math.sin(a) * r; }),
+  spawn: n => { for (let i = 0; i < n; i++) spawnEnemy(ORDER[S.zone], players[0].x + rand(-300, 300), players[0].y + rand(-250, 250)); },
 };
 
 (async function boot() {
-  await loadSprites();
   const q = location.search;
   const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
   if (/[?&]continuar\b/.test(q) && saved && saved.ducks && saved.ducks.length) {
