@@ -1652,12 +1652,15 @@ function showResults(win) {
     : inTop ? `<div class="gobadge top">¡PUESTO #${rank} DEL TOP ${MAXREC}!</div>`
     : `<div class="gobadge no">Récord a batir: ${fmt(prevBest)}</div>`;
 
+  // cabecera (ancho completo) + columna izquierda con la puntuación
   const head = `<div class="gorays"></div>
-    <h1 class="gotitle">${win ? '¡VICTORIA!' : 'GAME OVER'}</h1>
-    <div class="gosub">${win ? 'El Escuadrón Cuac ha salvado el mundo de los patos zombi.' : `Los ${TYPES[ORDER[S.zone]].pl.toLowerCase()} os han devorado en la zona ${S.zone + 1}.`}</div>
-    <div class="goscore"><small>PUNTUACIÓN FINAL</small><b class="gonum">0</b></div>
-    ${badge}
-    <div class="gostats">${stats.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
+    <div class="gohead"><h1 class="gotitle">${win ? '¡VICTORIA!' : 'GAME OVER'}</h1>
+    <div class="gosub">${win ? 'El Escuadrón Cuac ha salvado el mundo de los patos zombi.' : `Los ${TYPES[ORDER[S.zone]].pl.toLowerCase()} os han devorado en la zona ${S.zone + 1}.`}</div></div>
+    <div class="goleft">
+      <div class="goscore"><small>PUNTUACIÓN FINAL</small><b class="gonum">0</b></div>
+      ${badge}
+      <div class="gostats">${stats.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+    </div>`;
 
   const tableHtml = list => `<div class="gotable"><div class="gtt">MEJORES PUNTUACIONES</div>${
     list.length ? list.slice(0, MAXREC).map((r, i) => `<div class="grow ${r.id === S.runId ? 'me' : ''}">
@@ -1683,7 +1686,7 @@ function showResults(win) {
   };
 
   const finish = (animate) => {
-    const html = `<div class="results ${win ? 'win' : ''} ${newBest ? 'record' : ''}">${head}${tableHtml(loadRecords())}${buttons}</div>`;
+    const html = `<div class="results ${win ? 'win' : ''} ${newBest ? 'record' : ''}">${head}<div class="goright">${tableHtml(loadRecords())}</div>${buttons}</div>`;
     openPanel(html);
     $('#panel .panel').classList.add('resultpanel');
     if (animate) countUp(); else { const el = $('#panel .gonum'); el.textContent = fmt(score); el.classList.add('done'); }
@@ -1703,7 +1706,7 @@ function showResults(win) {
   // ---- nombre escrito a mano: 3 casillas de una letra (A-Z, Ñ y números) ----
   const clean = s => s.toUpperCase().replace(/[^A-Z0-9Ñ]/g, '');
   const html = `<div class="results ${win ? 'win' : ''} ${newBest ? 'record' : ''}">${head}
-    <div class="goname"><div class="gnt">¡ENTRAS EN LA TABLA! ESCRIBE TU NOMBRE</div>
+    <div class="goright goname"><div class="gnt">¡ENTRAS EN LA TABLA!<br>ESCRIBE TU NOMBRE</div>
       <div class="letters">${[0, 1, 2].map(i => `<input class="letter" placeholder="_" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Letra ${i + 1} del nombre">`).join('')}</div>
       <div class="gnh">Escribe hasta 3 letras o números · ENTER para guardar</div>
       <div class="gnok">GUARDAR ✓</div></div></div>`;
