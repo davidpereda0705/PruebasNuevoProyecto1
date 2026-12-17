@@ -3,33 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Auralis: El Despertar</title>
+    <title>Explopatos</title>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
     
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/index.css">
 </head>
 <body class="title-screen">
     
-    <!-- FONDO DEL MUNDO CON NUBES -->
-    <div class="world-bg">
-        <div class="cloud cloud-1"></div>
-        <div class="cloud cloud-2"></div>
-        <div class="cloud cloud-3"></div>
-        <div class="cloud cloud-4"></div>
-        <div class="cloud cloud-5"></div>
-        <div class="cloud cloud-6"></div>
-    </div> 
+    <!-- FONDO: LOS TRES PATOS Y UNA EXPLOSIÓN (lo dibuja js/menu-fondo.js) -->
+    <div class="world-bg"></div>
     <!-- OVERLAY DE DESTELLO -->
     <div class="flash-overlay"></div>
     
     <!-- TÍTULO -->
     <div class="title-container">
-        <h1 class="game-title">AURALIS</h1>
-        <h2 class="game-subtitle">EL DESPERTAR</h2>
+        <h1 class="game-title"><span class="t-explo">EXPLO</span><span class="t-patos">PATOS</span></h1>
+        <h2 class="game-subtitle">ESCUADRÓN CUAC</h2>
     </div>
     
     <!-- MENÚ INFERIOR -->
@@ -73,8 +66,9 @@
     </div>
     
     <!-- COPYRIGHT -->
-    <div class="copyright">© 2026 Auralis Team · v1.0</div>
+    <div class="copyright">© 2026 Explopatos Team · v2.0</div>
     
+    <script src="js/menu-fondo.js"></script>
     <script src="js/nubes.js"></script>
     <script src="js/main.js"></script>
     <script src="js/musica-menu.js"></script>

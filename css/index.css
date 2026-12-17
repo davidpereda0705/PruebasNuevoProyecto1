@@ -1,114 +1,145 @@
 /* ============================================================
-   AURALIS - PANTALLA DE TÍTULO (index.html)
+   EXPLOPATOS - PANTALLA DE TÍTULO (index.html)
+   Mismo estilo que el juego (patos/css/patos.css): cajas crema con
+   borde tinta, acento violeta, dorado y tipografías pixel.
+   El fondo lo dibuja js/menu-fondo.js.
    ============================================================ */
-
 .title-screen {
+    --ink: #1e1b2e; --line: #2a2640; --accent: #7a5ad8; --gold: #e8c060; --corr: #b04cff;
     position: relative;
     width: 100vw;
     height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
     overflow: hidden;
+    background: #120a1e;
 }
+
+/* ============================================================
+   FONDO (canvas pixelado)
+   ============================================================ */
+.title-screen .world-bg { background: #120a1e; }
+.menu-fondo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+.menu-patos { image-rendering: auto; }
 
 /* ============================================================
    TÍTULO
    ============================================================ */
 .title-container {
-    position: relative;
+    position: absolute;
     z-index: 2;
-    margin-top: 8vh;
-    text-align: center;
-    animation: title-float 3s ease-in-out infinite, title-enter 1s ease-out;
+    top: 7vh;
+    left: 6vw;
+    text-align: left;
+    animation: title-enter 1s cubic-bezier(.2, 1.6, .4, 1);
 }
 
 .game-title {
     font-family: 'Press Start 2P', monospace;
-    font-size: clamp(3rem, 9vw, 6rem);
-    color: #ffd93d;
-    letter-spacing: 8px;
-    line-height: 1.1;
-    text-shadow: 
-        -4px -4px 0 #ffffff,
-         4px -4px 0 #ffffff,
-        -4px  4px 0 #ffffff,
-         4px  4px 0 #ffffff,
-        -4px  0   0 #ffffff,
-         4px  0   0 #ffffff,
-         0   -4px 0 #ffffff,
-         0    4px 0 #ffffff,
-         8px  8px 0 #1c3a6e,
-        10px 10px 0 #0f2342,
-         0 0 25px rgba(255, 217, 61, 0.7);
-    -webkit-text-stroke: 2px #1c3a6e;
+    font-size: clamp(2.2rem, 6.6vw, 5.6rem);
+    letter-spacing: 4px;
+    line-height: 1;
+    display: flex;
+    flex-wrap: wrap;
+    animation: title-shake 4s ease-in-out infinite;
+}
+
+.game-title span {
+    -webkit-text-stroke: 3px var(--line);
+    filter:
+        drop-shadow(4px 0 0 var(--line)) drop-shadow(-4px 0 0 var(--line))
+        drop-shadow(0 4px 0 var(--line)) drop-shadow(0 -4px 0 var(--line))
+        drop-shadow(6px 8px 0 #0b0614);
+}
+
+.t-explo {
+    color: #ffb030;
+    background: linear-gradient(180deg, #fff8d0 0%, #ffd93d 30%, #ff9a2e 62%, #e63946 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.t-patos {
+    color: #fffdf6;
+    background: linear-gradient(180deg, #ffffff 0%, #fffdf6 55%, #e2dbf6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
 }
 
 .game-subtitle {
+    display: inline-block;
+    margin-top: 1.4rem;
     font-family: 'Press Start 2P', monospace;
-    font-size: clamp(1rem, 3vw, 1.8rem);
-    color: #ffffff;
-    letter-spacing: 6px;
-    margin-top: 1rem;
-    text-shadow: 
-        -3px -3px 0 #1c3a6e,
-         3px -3px 0 #1c3a6e,
-        -3px  3px 0 #1c3a6e,
-         3px  3px 0 #1c3a6e,
-        -3px  0   0 #1c3a6e,
-         3px  0   0 #1c3a6e,
-         0   -3px 0 #1c3a6e,
-         0    3px 0 #1c3a6e,
-         5px  5px 0 #0f2342,
-         0 0 15px rgba(255, 255, 255, 0.5);
-    -webkit-text-stroke: 1px #1c3a6e;
-}
-
-@keyframes title-float {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-8px); }
+    font-size: clamp(.65rem, 1.4vw, 1rem);
+    letter-spacing: 4px;
+    color: #fff;
+    background: var(--accent);
+    border: 3px solid var(--line);
+    border-radius: 10px;
+    padding: .7rem 1rem;
+    box-shadow: 0 5px 0 rgba(0, 0, 0, .35), inset 0 -4px 0 rgba(0, 0, 0, .18);
+    transform: rotate(-2deg);
 }
 
 @keyframes title-enter {
-    from { opacity: 0; transform: translateY(-40px) scale(0.9); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
+    from { opacity: 0; transform: translateY(-40px) scale(.6); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* sacudida corta de vez en cuando, como si temblara con las explosiones */
+@keyframes title-shake {
+    0%, 86%, 100% { transform: none; }
+    88% { transform: translate(-3px, 2px) rotate(-1deg); }
+    90% { transform: translate(3px, -2px) rotate(1deg); }
+    92% { transform: translate(-2px, 1px); }
+    94% { transform: none; }
 }
 
 /* ============================================================
-   MENÚ INFERIOR
+   MENÚ
    ============================================================ */
 .menu-box {
-    position: relative;
+    position: absolute;
     z-index: 2;
-    margin-bottom: 8vh;
-    background: #f8f8f0;
-    border: 4px solid #1c3a6e;
-    border-radius: 6px;
-    padding: 1.2rem 1.8rem;
-    box-shadow: 
-        0 6px 0 #0f2342,
-        0 10px 25px rgba(0, 0, 0, 0.35),
-        inset 0 0 0 3px #ffffff,
-        inset 0 0 0 6px #f8f8f0;
-    min-width: 380px;
-    animation: menu-appear 0.8s ease-out 0.3s backwards;
+    left: 6vw;
+    bottom: 9vh;
+    min-width: 340px;
+    padding: 14px;
+    background: linear-gradient(180deg, #fffdf6 0%, #f3efe2 100%);
+    border: 3px solid var(--line);
+    border-radius: 14px;
+    box-shadow:
+        inset 0 0 0 3px #e2dbf6,
+        inset 0 -6px 0 rgba(122, 90, 216, .08),
+        0 8px 0 rgba(0, 0, 0, .35),
+        0 14px 40px rgba(0, 0, 0, .45),
+        0 0 60px rgba(255, 140, 60, .18);
+    animation: menu-appear .7s ease-out .3s backwards;
 }
 
-.menu-box::before,
-.menu-box::after {
-    content: "";
+/* etiqueta superior, como las del juego */
+.menu-box::before {
+    content: "MENÚ";
     position: absolute;
-    width: 12px;
-    height: 12px;
-    background: #ffd93d;
-    border: 3px solid #1c3a6e;
-    border-radius: 50%;
-    box-shadow: inset -2px -2px 0 #d4ae00;
-    z-index: 3;
+    top: -16px;
+    left: 18px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: #fff;
+    background: var(--accent);
+    border: 3px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 10px;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, .25);
 }
-.menu-box::before { top: -8px; left: -8px; }
-.menu-box::after  { bottom: -8px; right: -8px; }
 
 @keyframes menu-appear {
     from { opacity: 0; transform: translateY(30px); }
@@ -119,58 +150,73 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    gap: 3px;
+    margin-top: 6px;
 }
 
 .menu-item {
     position: relative;
-    padding: 0.8rem 1rem 0.8rem 2.8rem;
+    padding: 11px 14px 11px 34px;
     cursor: pointer;
     font-family: 'Press Start 2P', monospace;
-    font-size: clamp(0.7rem, 1.4vw, 0.95rem);
-    color: #1c3a6e;
-    letter-spacing: 2px;
-    transition: all 0.15s;
-    border-radius: 4px;
+    font-size: clamp(.62rem, 1.1vw, .82rem);
+    color: var(--line);
+    letter-spacing: 1px;
+    border-radius: 10px;
     text-transform: uppercase;
     user-select: none;
+    transition: background .1s, transform .1s;
 }
 
 .menu-item .cursor {
     position: absolute;
-    left: 0.8rem;
+    left: 12px;
     top: 50%;
     transform: translateY(-50%);
-    color: #e63946;
-    font-size: 0.9rem;
+    color: var(--accent);
+    font-size: .8em;
     opacity: 0;
-    transition: opacity 0.15s;
-    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.2);
 }
 
 .menu-item.selected .cursor,
 .menu-item:hover .cursor {
     opacity: 1;
-    animation: cursor-bounce 0.8s ease-in-out infinite;
+    animation: cursor-bounce .5s ease-in-out infinite alternate;
 }
 
 .menu-item.selected,
 .menu-item:hover {
-    background: rgba(255, 217, 61, 0.6);
-    color: #0f2342;
-    transform: translateX(4px);
-    text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.5);
+    background: linear-gradient(90deg, #ece5ff, #f6f2ff);
+    box-shadow: inset 0 0 0 2px #c8b8f4;
+    color: var(--ink);
+    transform: translateX(3px);
+}
+
+/* "Nueva Partida" destaca como botón de acción */
+.menu-item[data-action="nueva-partida"] {
+    background: linear-gradient(180deg, #ffb030, #ee8130);
+    color: #fff;
+    text-shadow: 2px 2px 0 rgba(42, 38, 64, .55);
+    box-shadow: inset 0 0 0 2px var(--line), inset 0 -4px 0 rgba(0, 0, 0, .18);
+    margin-bottom: 4px;
+}
+.menu-item[data-action="nueva-partida"] .cursor { color: #fff; }
+.menu-item[data-action="nueva-partida"].selected,
+.menu-item[data-action="nueva-partida"]:hover {
+    background: linear-gradient(180deg, #ffc850, #ff9a2e);
+    color: #fff;
+    box-shadow: inset 0 0 0 2px var(--line), inset 0 -4px 0 rgba(0, 0, 0, .18), 0 0 0 3px var(--gold);
 }
 
 .menu-item.pressed {
-    transform: translateX(4px) scale(0.97);
-    background: rgba(230, 57, 70, 0.5);
-    color: #ffffff;
+    transform: translateX(3px) scale(.97);
+    background: linear-gradient(90deg, #e63946, #ff5a3a) !important;
+    color: #fff;
 }
 
 @keyframes cursor-bounce {
-    0%, 100% { transform: translateY(-50%) translateX(0); }
-    50%      { transform: translateY(-50%) translateX(4px); }
+    from { transform: translateY(-50%) translateX(0); }
+    to   { transform: translateY(-50%) translateX(3px); }
 }
 
 /* ============================================================
@@ -178,52 +224,44 @@
    ============================================================ */
 .press-start {
     position: absolute;
-    bottom: 60px;
-    left: 50%;
-    transform: translateX(-50%);
+    right: 4vw;
+    bottom: 4vh;
     z-index: 2;
     font-family: 'Press Start 2P', monospace;
-    font-size: 0.7rem;
-    color: #ffffff;
+    font-size: .7rem;
+    color: #ffd93d;
     letter-spacing: 2px;
-    text-shadow: 
-        2px 2px 0 #1c3a6e,
-        3px 3px 0 #0f2342;
-    animation: blink 1.5s ease-in-out infinite;
+    text-shadow: 2px 2px 0 var(--line), 3px 3px 0 #0b0614;
+    animation: blink 1.2s steps(2, jump-none) infinite;
 }
 
 @keyframes blink {
     0%, 100% { opacity: 1; }
-    50%      { opacity: 0.2; }
+    50%      { opacity: .15; }
 }
+
+.title-screen .copyright { text-shadow: 2px 2px 0 var(--line), 3px 3px 0 #0b0614; }
 
 /* ============================================================
    RESPONSIVE
    ============================================================ */
+@media (max-width: 900px) {
+    .title-container { left: 50%; transform: translateX(-50%); text-align: center; width: 92vw; top: 5vh; animation: none; }
+    .game-title { justify-content: center; }
+    .menu-box { left: 50%; transform: translateX(-50%); bottom: 26vh; animation: none; }
+}
+
 @media (max-width: 600px) {
-    .title-container { margin-top: 6vh; }
-    .game-title { letter-spacing: 4px; }
-    .game-subtitle { letter-spacing: 3px; margin-top: 0.8rem; }
-    
-    .menu-box {
-        margin-bottom: 8vh;
-        padding: 0.8rem 1rem;
-        min-width: 280px;
-    }
-    
-    .menu-item {
-        font-size: 0.6rem;
-        padding: 0.6rem 0.8rem 0.6rem 2rem;
-    }
-    
-    .press-start { font-size: 0.55rem; bottom: 50px; }
+    .game-title { letter-spacing: 2px; }
+    .menu-box { min-width: 280px; padding: 10px; }
+    .menu-item { font-size: .58rem; padding: 9px 10px 9px 28px; }
+    .press-start { font-size: .55rem; }
 }
 
 /* ============================================================
    VIAJE A LA PARTIDA GUARDADA (botón Continuar)
    ============================================================ */
 .world-bg { transition: transform 1.6s cubic-bezier(.55, 0, .85, .4), filter 1.2s ease-in; }
-/* el desenfoque evita que se vean los píxeles de la imagen al ampliarla */
 .viajando .world-bg { transform: scale(1.7); filter: blur(7px); }
 .title-container, .menu-box, .press-start, .copyright { transition: opacity .4s, scale .6s ease-in; }
 .viajando .title-container, .viajando .menu-box, .viajando .press-start, .viajando .copyright {
