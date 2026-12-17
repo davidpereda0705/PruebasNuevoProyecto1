@@ -83,6 +83,12 @@ const UPG_LOOK = {
 const svgIcon = (id, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${UPG_LOOK[id].c}" stroke="#2a2640" stroke-width="1.8" stroke-linejoin="round">${UPG_LOOK[id].icon}</svg>`;
 const BREAD_SVG = s => `<svg viewBox="0 0 16 12" width="${s}" height="${s * .75}"><path d="M2 6 Q2 1 8 1 Q14 1 14 6 L14 10 Q14 11 13 11 L3 11 Q2 11 2 10 Z" fill="#e8b25a" stroke="#2a2640" stroke-width="1.2"/><path d="M5 3 L6 6 M8 2.5 L9 6 M11 3 L12 6" stroke="#a86a2a" stroke-width="1"/></svg>`;
 const MAXLV = 5;
+
+// Opciones del menú (opciones.html): volumen y temblor de pantalla
+const OPC = (() => {
+  let o = {}; try { o = JSON.parse(localStorage.getItem('auralis_options')) || {}; } catch (e) {}
+  return { vol: o.volume == null ? 1 : Math.max(0, Math.min(100, o.volume)) / 50, shake: o.visuals !== 'off' };
+})();
 const upCost = (u, lv) => Math.round(u.base * (1 + lv * .8));
 
 // ---------------------------------------------------------------------
@@ -103,7 +109,7 @@ const AU = {
   c: null, muted: localStorage.getItem('patos_mute') === '1', last: {},
   init() {
     if (this.c) return;
-    try { this.c = new (window.AudioContext || window.webkitAudioContext)(); this.master = this.c.createGain(); this.master.gain.value = .5; this.master.connect(this.c.destination); } catch (e) { this.c = null; }
+    try { this.c = new (window.AudioContext || window.webkitAudioContext)(); this.master = this.c.createGain(); this.master.gain.value = .5 * OPC.vol; this.master.connect(this.c.destination); } catch (e) { this.c = null; }
   },
   ok(key, gap) {
     if (!this.c || this.muted) return false;
@@ -420,7 +426,7 @@ function ftext(x, y, s, color = '#fff', big = false) {
   if (texts.length > 80) texts.shift();
   texts.push({ x: x + rand(-8, 8), y, s: String(s), color, life: .8, big });
 }
-const shake = v => { cam.shake = Math.max(cam.shake, v); };
+const shake = v => { if (OPC.shake) cam.shake = Math.max(cam.shake, v); };
 
 // ---------------------------------------------------------------------
 // HUD

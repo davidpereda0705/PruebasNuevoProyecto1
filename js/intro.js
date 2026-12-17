@@ -4,11 +4,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // TEXTOS DE LA INTRODUCCIÓN
     // ==========================================
     const TEXTS = [
-        "El mundo de Auralis vivía en perfecta armonía...",
-        "Hasta que los Auralis despertaron con hambre. Un hambre infinita.",
-        "Devoraron praderas, volcanes, lagos y cielos. Todo lo que tocaban se volvía violeta: la Corrupción.",
-        "Los humanos huyeron. Los entrenadores cayeron. El mundo dejó de respirar.",
-        "Pero en una charca olvidada, alguien seguía en pie: el Escuadrón Cuac.",
+        "Hubo un tiempo en que el mundo era de los patos: charcas tranquilas y pan para todos...",
+        "Hasta que una noche, un huevo violeta se estrelló contra la Granja Abandonada.",
+        "De él brotó la Plaga. Todo pato que la tocaba se convertía en un pato zombi.",
+        "Podridos, chamuscados, ahogados, acorazados, eléctricos y fantasma: seis zonas cayeron, cada una con su Rey Zombi.",
+        "Solo tres patos se libraron, protegidos por el agua limpia de su charca: el Escuadrón Cuac.",
         "Tres patos. Tres metralletas. Cero miedo. Es hora de recuperar el mundo... a ráfagas."
     ];
 
@@ -35,7 +35,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     
     // Velocidad de escritura (ms por letra)
-    const TYPING_SPEED = 40; 
+    // Velocidad elegida en opciones.html
+    const TYPING_SPEED = (() => {
+        try { return { slow: 70, normal: 40, fast: 15 }[(JSON.parse(localStorage.getItem('auralis_options')) || {}).textSpeed] || 40; }
+        catch (e) { return 40; }
+    })();
 
     function typeText() {
         if (charIndex < TEXTS[currentTextIndex].length) {

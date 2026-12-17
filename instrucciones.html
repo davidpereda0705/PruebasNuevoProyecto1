@@ -3,265 +3,156 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Auralis: El Despertar - Instrucciones</title>
-    
+    <title>Explopatos - Instrucciones</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/instrucciones.css">
+    <link rel="stylesheet" href="css/explopatos.css">
 </head>
-<body class="instrucciones-page">
-    
-    <!-- FONDO DEL MUNDO -->
-    <div class="world-bg">
-        <div class="cloud cloud-1"></div>
-        <div class="cloud cloud-2"></div>
-        <div class="cloud cloud-3"></div>
-        <div class="cloud cloud-4"></div>
-        <div class="cloud cloud-5"></div>
-        <div class="cloud cloud-6"></div>
-    </div>
-    
-    <!-- OVERLAY DE DESTELLO -->
+<body class="xp-page instrucciones-page">
+
+    <div class="world-bg"></div>
     <div class="flash-overlay"></div>
-    
-    <!-- BOTÓN VOLVER -->
+
     <a href="index.html" class="back-btn">
         <span class="back-arrow">◀</span>
         <span>VOLVER</span>
     </a>
-    
-    <!-- CONTENIDO -->
-    <div class="instrucciones-container">
-        
+
+    <main class="xp-wrap">
         <h1 class="page-title">INSTRUCCIONES</h1>
-        <p class="page-subtitle">Aprende a dominar los seis elementos</p>
-        
-        <!-- ====================================================
-             SECCIÓN 1: TECLADO INTERACTIVO
-             ==================================================== -->
-        <section class="section keyboard-section">
-            <header class="section-header">
-                <span class="section-icon">🎮</span>
-                <h2>CONTROLES</h2>
-            </header>
-            
-            <p class="section-hint">¡Pulsa las teclas de tu teclado y míralas iluminarse!</p>
-            
+        <p class="page-subtitle">CÓMO SOBREVIVIR A LA PLAGA</p>
+
+        <!-- CONTROLES J1 -->
+        <section class="xp-panel xp-section"><span class="xp-tag fire">CONTROLES · JUGADOR 1</span>
+            <p class="section-hint">¡Pulsa las teclas de tu teclado y mira cómo se iluminan!</p>
             <div class="keyboard-demo">
-                <!-- Bloque WASD -->
                 <div class="keyboard-block">
-                    <div class="block-label">MOVIMIENTO</div>
+                    <div class="block-label">MOVERSE</div>
                     <div class="key-grid wasd">
-                        <div class="key-empty"></div>
-                        <div class="key" data-key="w">W</div>
-                        <div class="key-empty"></div>
-                        <div class="key" data-key="a">A</div>
-                        <div class="key" data-key="s">S</div>
-                        <div class="key" data-key="d">D</div>
+                        <div class="key-empty"></div><div class="key" data-key="w">W</div><div class="key-empty"></div>
+                        <div class="key" data-key="a">A</div><div class="key" data-key="s">S</div><div class="key" data-key="d">D</div>
                     </div>
-                    <p class="block-desc">Mover al Viajero</p>
+                    <p class="block-desc">Corre por el mapa</p>
                 </div>
-                
-                <!-- Bloque Flechas -->
                 <div class="keyboard-block">
-                    <div class="block-label">MENÚ</div>
-                    <div class="key-grid arrows">
-                        <div class="key-empty"></div>
-                        <div class="key" data-key="arrowup">↑</div>
-                        <div class="key-empty"></div>
-                        <div class="key" data-key="arrowleft">←</div>
-                        <div class="key" data-key="arrowdown">↓</div>
-                        <div class="key" data-key="arrowright">→</div>
-                    </div>
-                    <p class="block-desc">Navegar opciones</p>
+                    <div class="block-label">APUNTAR Y DISPARAR</div>
+                    <div class="key-grid row"><div class="mouse-ico" title="Clic izquierdo"></div><div class="key" data-key="j">J</div></div>
+                    <p class="block-desc">Apunta con el ratón y mantén el clic izquierdo (o J)</p>
                 </div>
-                
-                <!-- Bloque Enter / Espacio -->
                 <div class="keyboard-block">
-                    <div class="block-label">ACCIÓN</div>
-                    <div class="key-grid wide">
-                        <div class="key key-wide" data-key="enter">ENTER</div>
-                        <div class="key key-wide" data-key=" ">ESPACIO</div>
-                    </div>
-                    <p class="block-desc">Confirmar / Interactuar</p>
+                    <div class="block-label">ESQUIVAR</div>
+                    <div class="key-grid"><div class="key" data-key=" " style="min-width:120px">ESPACIO</div></div>
+                    <p class="block-desc">Voltereta rápida: no te hacen daño mientras dura</p>
+                </div>
+                <div class="keyboard-block">
+                    <div class="block-label">HUEVO-GRANADA</div>
+                    <div class="key-grid row"><div class="key" data-key="q">Q</div><div class="key" data-key="e">E</div><div class="mouse-ico right" title="Clic derecho"></div></div>
+                    <p class="block-desc">Lánzalo hacia donde apuntas</p>
+                </div>
+                <div class="keyboard-block">
+                    <div class="block-label">PAUSA Y SONIDO</div>
+                    <div class="key-grid row"><div class="key" data-key="escape">ESC</div><div class="key" data-key="m">M</div></div>
+                    <p class="block-desc">Pausar la partida · Quitar o poner el sonido</p>
                 </div>
             </div>
         </section>
-        
-        <!-- ====================================================
-             SECCIÓN 2: COMBATE (menú Pokémon)
-             ==================================================== -->
-        <section class="section combat-section">
-            <header class="section-header">
-                <span class="section-icon">⚔️</span>
-                <h2>COMBATE POR TURNOS</h2>
-            </header>
-            
-            <p class="section-text">En cada turno elige una acción. Si aciertas con el tipo elemental, harás más daño.</p>
-            
-            <div class="battle-menu-demo">
-                <div class="battle-dialog">
-                    <span>¿Qué hará Bublo?</span>
+
+        <!-- CONTROLES J2 -->
+        <section class="xp-panel xp-section"><span class="xp-tag">COOPERATIVO · JUGADOR 2</span>
+            <div class="two-col">
+                <div class="keyboard-demo">
+                    <div class="keyboard-block">
+                        <div class="block-label">MOVERSE</div>
+                        <div class="key-grid wasd">
+                            <div class="key-empty"></div><div class="key" data-key="arrowup">↑</div><div class="key-empty"></div>
+                            <div class="key" data-key="arrowleft">←</div><div class="key" data-key="arrowdown">↓</div><div class="key" data-key="arrowright">→</div>
+                        </div>
+                        <p class="block-desc">Dispara y apunta solo al zombi más cercano</p>
+                    </div>
+                    <div class="keyboard-block">
+                        <div class="block-label">ESQUIVAR · HUEVO</div>
+                        <div class="key-grid row"><div class="key" data-key="enter">ENTER</div><div class="key" data-key="0">0</div></div>
+                        <div class="key-grid row"><div class="key" data-key="1">1</div><div class="key" data-key=".">.</div></div>
+                        <p class="block-desc">ENTER o 0 esquiva · 1 o . lanza huevo</p>
+                    </div>
                 </div>
-                <div class="battle-options">
-                    <button class="battle-btn">
-                        <span class="b-cursor">▶</span>
-                        <span class="b-icon">⚔️</span>
-                        <span class="b-label">LUCHAR</span>
-                    </button>
-                    <button class="battle-btn">
-                        <span class="b-cursor">▶</span>
-                        <span class="b-icon">🎒</span>
-                        <span class="b-label">BOLSA</span>
-                    </button>
-                    <button class="battle-btn">
-                        <span class="b-cursor">▶</span>
-                        <span class="b-icon">🔮</span>
-                        <span class="b-label">AURALIS</span>
-                    </button>
-                    <button class="battle-btn">
-                        <span class="b-cursor">▶</span>
-                        <span class="b-icon">🏃</span>
-                        <span class="b-label">HUIR</span>
-                    </button>
+                <div class="xp-text">
+                    <p>Elige <strong>Cooperativo 2P</strong> en el menú para jugar dos en el mismo teclado. El pan y las mejoras del Cuartel son para los dos.</p>
+                    <p style="margin-top:10px">Si un pato cae, <strong>quédate a su lado unos segundos</strong> para reanimarlo con la mitad de la vida. Si caen los dos... los zombis ganan.</p>
                 </div>
             </div>
         </section>
-        
-        <!-- ====================================================
-             SECCIÓN 3: TIPOS ELEMENTALES
-             ==================================================== -->
-        <section class="section types-section">
-            <header class="section-header">
-                <span class="section-icon">🌍</span>
-                <h2>LOS 6 ELEMENTOS</h2>
-            </header>
-            
-            <p class="section-text">Cada Auralis tiene un elemento. Los tipos se contrarrestan entre sí:</p>
-            
-            <div class="types-grid">
-                <div class="type-card tipo-tierra">
-                    <span class="type-emoji">🪨</span>
-                    <span class="type-name">TIERRA</span>
-                </div>
-                <div class="type-card tipo-electrico">
-                    <span class="type-emoji">⚡</span>
-                    <span class="type-name">ELÉCTRICO</span>
-                </div>
-                <div class="type-card tipo-planta">
-                    <span class="type-emoji">🌿</span>
-                    <span class="type-name">PLANTA</span>
-                </div>
-                <div class="type-card tipo-fuego">
-                    <span class="type-emoji">🔥</span>
-                    <span class="type-name">FUEGO</span>
-                </div>
-                <div class="type-card tipo-agua">
-                    <span class="type-emoji">💧</span>
-                    <span class="type-name">AGUA</span>
-                </div>
-                <div class="type-card tipo-aire">
-                    <span class="type-emoji">🌪️</span>
-                    <span class="type-name">AIRE</span>
-                </div>
+
+        <!-- CÓMO SE JUEGA -->
+        <section class="xp-panel xp-section"><span class="xp-tag green">CÓMO SE JUEGA</span>
+            <div class="steps">
+                <div class="step"><strong>EL SUELO VIOLETA</strong>La Plaga te frena y te quita vida poco a poco. En suelo limpio, si nadie te da durante un rato, te curas.</div>
+                <div class="step"><strong>LIMPIA A RÁFAGAS</strong>Cada pato zombi que abates limpia el suelo a su alrededor. Los huevos-granada limpian todavía más.</div>
+                <div class="step"><strong>ROMPE LOS NIDOS</strong>Los Nidos Zombi sacan zombis y vuelven a infectar el suelo. Las flechas del borde de la pantalla te dicen dónde están.</div>
+                <div class="step"><strong>DERROTA AL REY</strong>Sin nidos despierta el Rey Zombi de la zona. Al caer, toda la zona se purifica de golpe.</div>
+                <div class="step"><strong>VUELVE AL CUARTEL</strong>Gasta el pan en mejoras y salta a la siguiente zona. Hay seis. La partida se guarda al empezar cada una.</div>
             </div>
         </section>
-        
-        <!-- ====================================================
-             SECCIÓN 4: ESTADOS ALTERADOS
-             ==================================================== -->
-        <section class="section status-section">
-            <header class="section-header">
-                <span class="section-icon">⚠️</span>
-                <h2>ESTADOS ALTERADOS</h2>
-            </header>
-            
-            <div class="status-list">
-                <div class="status-item status-burn">
-                    <span class="status-icon">🔥</span>
-                    <div class="status-info">
-                        <h3>QUEMADURA</h3>
-                        <p>Daño continuo durante 5 turnos.</p>
-                    </div>
-                </div>
-                <div class="status-item status-paralysis">
-                    <span class="status-icon">⚡</span>
-                    <div class="status-info">
-                        <h3>PARÁLISIS</h3>
-                        <p>Puede impedir atacar en tu turno.</p>
-                    </div>
-                </div>
-                <div class="status-item status-stun">
-                    <span class="status-icon">💫</span>
-                    <div class="status-info">
-                        <h3>ATURDIMIENTO</h3>
-                        <p>El enemigo pierde su siguiente turno.</p>
-                    </div>
-                </div>
-                <div class="status-item status-sleep">
-                    <span class="status-icon">💤</span>
-                    <div class="status-info">
-                        <h3>SUEÑO</h3>
-                        <p>El enemigo no puede atacar hasta despertar.</p>
-                    </div>
-                </div>
-                <div class="status-item status-blind">
-                    <span class="status-icon">🌫️</span>
-                    <div class="status-info">
-                        <h3>CEGUERA</h3>
-                        <p>Aumenta la probabilidad de fallar.</p>
-                    </div>
-                </div>
+
+        <!-- CONSEJOS -->
+        <section class="xp-panel xp-section"><span class="xp-tag fire">CONSEJOS DE COMBATE</span>
+            <div class="tiles">
+                <div class="tile"><div class="ico"><svg viewBox="0 0 24 24" width="40" height="40"><rect x="3" y="9" width="18" height="6" rx="3" fill="#3b3654" stroke="#2a2640" stroke-width="1.5"/><rect x="4" y="10" width="12" height="4" rx="2" fill="#e63946"/></svg></div>
+                    <div><h3>El calor del arma</h3><p>Si disparas sin parar, la metralleta se recalienta y se bloquea un momento. Suelta el gatillo a tiempo.</p></div></div>
+                <div class="tile"><div class="ico"><svg viewBox="0 0 24 24" width="40" height="40"><ellipse cx="12" cy="13" rx="7" ry="9" fill="#fff6dc" stroke="#2a2640" stroke-width="2"/></svg></div>
+                    <div><h3>Huevos-granada</h3><p>Hacen daño en área, rompen nidos y limpian el suelo. Se recargan solos con el tiempo.</p></div></div>
+                <div class="tile"><div class="ico"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M4 16 Q8 4 20 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M4 16 Q8 4 20 8" fill="none" stroke="#7a5ad8" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 3"/></svg></div>
+                    <div><h3>Esquiva a tiempo</h3><p>Durante la voltereta eres invulnerable. Úsala contra embestidas, saltos eléctricos y anillos de balas.</p></div></div>
+                <div class="tile"><div class="ico"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M5 6 L9 2 L13 6 L17 2 L20 6 L19 12 L5 12 Z" fill="#ffd93d" stroke="#2a2640" stroke-width="1.5"/><circle cx="12" cy="17" r="5" fill="#b04cff" stroke="#2a2640" stroke-width="1.5"/></svg></div>
+                    <div><h3>Los Reyes</h3><p>Lanzan anillos y espirales de balas, llaman a más zombis y embisten. Cuando les queda media vida se enfurecen.</p></div></div>
             </div>
         </section>
-        
-        <!-- ====================================================
-             SECCIÓN 5: OBJETOS
-             ==================================================== -->
-        <section class="section items-section">
-            <header class="section-header">
-                <span class="section-icon">🎒</span>
-                <h2>OBJETOS</h2>
-            </header>
-            
-            <div class="items-grid">
-                <div class="item-card">
-                    <span class="item-emoji">⚪</span>
-                    <h3>Auraball</h3>
-                    <p>Captura Auralis salvajes.</p>
-                </div>
-                <div class="item-card">
-                    <span class="item-emoji">🧪</span>
-                    <h3>Poción</h3>
-                    <p>Restaura 20 HP.</p>
-                </div>
-                <div class="item-card">
-                    <span class="item-emoji">💉</span>
-                    <h3>Antídoto</h3>
-                    <p>Cura estados alterados.</p>
-                </div>
-                <div class="item-card">
-                    <span class="item-emoji">💎</span>
-                    <h3>Cristal</h3>
-                    <p>Potencia un elemento.</p>
-                </div>
+
+        <!-- OBJETOS -->
+        <section class="xp-panel xp-section"><span class="xp-tag">OBJETOS</span>
+            <div class="tiles">
+                <div class="tile"><div class="ico"><svg viewBox="0 0 16 12" width="40" height="30"><path d="M2 6 Q2 1 8 1 Q14 1 14 6 L14 10 Q14 11 13 11 L3 11 Q2 11 2 10 Z" fill="#e8b25a" stroke="#2a2640" stroke-width="1.2"/><path d="M5 3 L6 6 M8 2.5 L9 6 M11 3 L12 6" stroke="#a86a2a" stroke-width="1"/></svg></div>
+                    <div><h3>Pan</h3><p>La moneda del Escuadrón. Lo sueltan los zombis y los nidos. Se gasta en el Cuartel.</p></div></div>
+                <div class="tile"><div class="ico"><svg viewBox="0 0 24 24" width="40" height="40"><ellipse cx="13" cy="11" rx="5" ry="9" transform="rotate(20 13 11)" fill="#ffd93d" stroke="#2a2640" stroke-width="1.8"/><ellipse cx="8" cy="15" rx="3" ry="8" transform="rotate(-25 8 15)" fill="#4dc04d" stroke="#2a2640" stroke-width="1.8"/></svg></div>
+                    <div><h3>Mazorca</h3><p>Cura 30 de vida a todos los patos que sigan en pie.</p></div></div>
+                <div class="tile"><div class="ico"><svg viewBox="0 0 24 24" width="40" height="40"><ellipse cx="12" cy="13" rx="7" ry="9" fill="#fff6dc" stroke="#2a2640" stroke-width="2"/></svg></div>
+                    <div><h3>Huevo</h3><p>Te devuelve un huevo-granada al instante.</p></div></div>
             </div>
         </section>
-        
-        <!-- CTA FINAL -->
+
+        <!-- MEJORAS -->
+        <section class="xp-panel xp-section"><span class="xp-tag green">MEJORAS DEL CUARTEL DE LA CHARCA</span>
+            <div class="tiles" id="mejoras"></div>
+        </section>
+
         <div class="cta-final">
-            <a href="index.html" class="btn-play">¡ENTENDIDO, A JUGAR!</a>
+            <a href="index.html" class="btn-play">¡ENTENDIDO, A LAS ARMAS!</a>
         </div>
-        
-    </div>
-    
-    <!-- COPYRIGHT -->
-    <div class="copyright">© 2026 Auralis Team · v1.0</div>
-    
+    </main>
+
+    <div class="copyright">© 2026 Explopatos Team · v2.0</div>
+
+    <script src="js/menu-fondo.js"></script>
     <script src="js/main.js"></script>
     <script src="js/musica-menu.js"></script>
+    <script>
+        // Mejoras del Cuartel (mismos nombres, iconos y colores que en el juego)
+        const MEJORAS = [
+            ['Plumas de Acero', '+15% daño', '#ff4d5e', '<path d="M4 20 L19 5 C22 10 18 16 11 17 L7 17 Z"/><path d="M4 20 L13 11" fill="none"/>'],
+            ['Gatillo Nervioso', '+12% cadencia', '#ff9f1c', '<path d="M13 2 L5 13 H11 L10 22 L19 10 H13 Z"/>'],
+            ['Pechuga Blindada', '+20 vida máxima', '#ff5d8f', '<path d="M12 21 C4 15 2 11 2 8 A5 5 0 0 1 12 6 A5 5 0 0 1 22 8 C22 11 20 15 12 21 Z"/>'],
+            ['Patas Turbo', '+8% velocidad', '#3ecf6e', '<path d="M3 5 L11 12 L3 19 Z"/><path d="M12 5 L20 12 L12 19 Z"/>'],
+            ['Agua de Charca', '+25% refrigeración del arma', '#3fa7f5', '<path d="M12 2 C8 8 5 11 5 15 A7 7 0 0 0 19 15 C19 11 16 8 12 2 Z"/>'],
+            ['Nido de Huevos', '+1 huevo-granada', '#ffd23f', '<ellipse cx="12" cy="13" rx="7" ry="9"/>'],
+            ['Imán de Pan', '+60% radio de recogida', '#9b5de5', '<path d="M5 3 H10 V12 A2 2 0 0 0 14 12 V3 H19 V12 A7 7 0 0 1 5 12 Z"/><path d="M5 3 H10 V6 H5 Z M14 3 H19 V6 H14 Z" fill="#fff"/>'],
+            ['Pico Purificador', 'Los zombis limpian más suelo al morir', '#2ec4b6', '<path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"/>'],
+        ];
+        document.getElementById('mejoras').innerHTML = MEJORAS.map(([n, d, c, svg]) =>
+            `<div class="tile"><div class="upg-ico" style="background:${c}"><svg viewBox="0 0 24 24">${svg}</svg></div><div><h3>${n}</h3><p>${d} · hasta 5 niveles</p></div></div>`).join('');
+    </script>
 </body>
 </html>

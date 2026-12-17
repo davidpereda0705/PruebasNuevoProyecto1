@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explopatos - Los Patos</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/explopatos.css">
+</head>
+<body class="xp-page bestiario-page">
+
+    <div class="world-bg"></div>
+    <div class="flash-overlay"></div>
+
+    <a href="index.html" class="back-btn">
+        <span class="back-arrow">◀</span>
+        <span>VOLVER</span>
+    </a>
+
+    <main class="xp-wrap">
+        <h1 class="page-title">LOS PATOS</h1>
+        <p class="page-subtitle">EL ESCUADRÓN CUAC Y LOS PATOS ZOMBI</p>
+
+        <div class="best-layout">
+            <aside class="xp-panel best-list" id="best-list"><span class="xp-tag">FICHAS</span></aside>
+
+            <section class="card-scene">
+                <div class="card" id="card" tabindex="0" aria-live="polite">
+                    <div class="card-face card-front xp-panel">
+                        <div class="card-head"><span class="card-name" id="f-name"></span><span class="card-hp" id="f-hp"></span></div>
+                        <div class="card-art"><canvas id="f-art"></canvas></div>
+                        <div class="card-bar"><b id="f-kind"></b><span id="f-sub"></span></div>
+                        <div class="card-hint">CLIC O ENTER PARA GIRAR</div>
+                    </div>
+                    <div class="card-face card-back xp-panel">
+                        <div class="card-head"><span class="card-name" id="b-name"></span><span class="card-hp" id="b-hp"></span></div>
+                        <p class="card-desc" id="b-desc"></p>
+                        <h4>ESTADÍSTICAS</h4>
+                        <div class="bars" id="b-bars"></div>
+                        <h4 id="b-facts-title">DATOS</h4>
+                        <ul class="facts" id="b-facts"></ul>
+                        <div class="card-hint" style="margin-top:auto">CLIC PARA VOLVER</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <div class="copyright">© 2026 Explopatos Team · v2.0</div>
+
+    <script src="js/menu-fondo.js"></script>
+    <script src="js/patos-arte.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/musica-menu.js"></script>
+    <script src="js/bestiario.js"></script>
+</body>
+</html>
