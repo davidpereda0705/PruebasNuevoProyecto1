@@ -484,6 +484,7 @@ function updateHud() {
     [...eg.children].forEach((e, j) => e.classList.toggle('off', j >= p.eggs));
   });
   const z = ZONES[S.zone];
+  if (!z) return;
   $('#zoneinfo .zn').textContent = `ZONA ${S.zone + 1}/6 · ${z.name}`;
   const alive = nests.filter(n => n.hp > 0).length;
   $('#zoneinfo .zp').innerHTML = zoneState === 'nests'
@@ -1759,7 +1760,8 @@ function showResults(win) {
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(.033, (now - last) / 1000); last = now;
-  if (mode === 'play') { update(dt); updateHud(); }
+  // updateHud solo si seguimos jugando: al ganar la última zona, S.zone pasa a 6 y no existe ZONES[6]
+  if (mode === 'play') { update(dt); if (mode === 'play') updateHud(); }
   else if (mode === 'pause' || mode === 'dead' || mode === 'shop') { /* congelado */ }
   if (mode !== 'select') render();
   requestAnimationFrame(loop);
