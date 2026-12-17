@@ -377,14 +377,44 @@ let mode = 'loading';  // loading | select | play | pause | shop | dead | win
 let players = [], enemies = [], bullets = [], ebullets = [], nests = [], pickups = [], parts = [], texts = [], fires = [], eggs = [], obstacles = [], waves = [];
 let boss = null, zoneState = 'nests', zoneT = 0, time = 0, purge = null;
 
-function newSave(coop) { return { zone: 0, bread: 0, upg: {}, ducks: [], coop: !!coop, kills: 0, time: 0 }; }
+function newSave(coop) {
+  return { zone: 0, bread: 0, upg: {}, ducks: [], coop: !!coop, kills: 0, time: 0,
+    score: 0, nests: 0, kings: 0, bestCombo: 0, runId: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+}
 const lv = id => S.upg[id] || 0;
 function saveGame() { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+
+// ---------------------------------------------------------------------
+// PUNTUACIÓN (estilo Tetris: los puntos se multiplican por el nivel = zona,
+// y encadenar muertes rápidas sube el COMBO. Si te dan, el combo se rompe)
+// ---------------------------------------------------------------------
+const REC_KEY = 'patos_records_v1', NAME_KEY = 'patos_last_name', MAXREC = 10;
+const PTS = { podrido: 10, chamuscado: 15, ahogado: 20, acorazado: 40, electrico: 25, fantasma: 30 };
+const combo = { n: 0, t: 0 };
+const comboMult = () => 1 + Math.min(6, Math.floor(combo.n / 5)) * .5; // de x1 a x4
+const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+function addScore(base, useCombo = true) {
+  const pts = Math.round(base * (S.zone + 1) * (useCombo ? comboMult() : 1));
+  S.score = (S.score || 0) + pts;
+  return pts;
+}
+function comboHit() {
+  combo.n++; combo.t = 2.2;
+  S.bestCombo = Math.max(S.bestCombo || 0, combo.n);
+  if (combo.n % 5 === 0 && combo.n <= 30) { toast('¡COMBO x' + comboMult() + '!', 'good'); AU.buy(); }
+}
+function comboBreak() {
+  if (combo.n >= 5) toast('COMBO ROTO', 'bad');
+  combo.n = 0; combo.t = 0;
+}
+function loadRecords() { try { return JSON.parse(localStorage.getItem(REC_KEY)) || []; } catch (e) { return []; } }
+function saveRecords(r) { localStorage.setItem(REC_KEY, JSON.stringify(r.slice(0, MAXREC))); }
 
 // ---------------------------------------------------------------------
 // ENTRADA
 // ---------------------------------------------------------------------
 const keys = {}, mouse = { x: 0, y: 0, down: false, wx: 0, wy: 0 };
+let typingName = false; // escribiendo el nombre para la tabla de récords
 let pressed = {};
 addEventListener('keydown', e => {
   AU.init();
@@ -392,7 +422,7 @@ addEventListener('keydown', e => {
   if (!keys[k]) pressed[k] = true;
   keys[k] = true;
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
-  if (k === 'm') { AU.muted = !AU.muted; localStorage.setItem('patos_mute', AU.muted ? '1' : '0'); toast(AU.muted ? 'SONIDO: NO' : 'SONIDO: SÍ'); }
+  if (k === 'm' && !typingName) { AU.muted = !AU.muted; localStorage.setItem('patos_mute', AU.muted ? '1' : '0'); toast(AU.muted ? 'SONIDO: NO' : 'SONIDO: SÍ'); }
   if (k === 'escape' || k === 'p') { if (mode === 'play') openPause(); else if (mode === 'pause') closePause(); }
   menuKey(k, e);
 });
@@ -463,8 +493,12 @@ function updateHud() {
   bb.classList.toggle('hidden', !(boss && boss.hp > 0));
   if (boss) { bb.querySelector('span').textContent = z.king; bb.querySelector('i').style.width = (100 * Math.max(0, boss.hp) / boss.maxhp) + '%'; }
   $('#bread b').textContent = S.bread;
+  $('#score b').textContent = fmt(S.score || 0);
+  const ce = $('#score em'), mult = comboMult();
+  ce.textContent = combo.n >= 2 ? `COMBO ${combo.n}${mult > 1 ? ' · x' + mult : ''}` : '';
+  ce.className = mult >= 3 ? 'hot' : mult > 1 ? 'on' : '';
 }
-function showHud(v) { ['#hud', '#zoneinfo', '#bread', '#hint'].forEach(s => $(s).classList.toggle('hidden', !v)); }
+function showHud(v) { ['#hud', '#zoneinfo', '#bread', '#score', '#hint'].forEach(s => $(s).classList.toggle('hidden', !v)); }
 
 // ---------------------------------------------------------------------
 // MENÚS (teclado + ratón)
@@ -616,6 +650,9 @@ function startZone() {
   const z = S.zone, Z = ZONES[z];
   enemies = []; bullets = []; ebullets = []; nests = []; pickups = []; parts = []; texts = []; fires = []; eggs = []; obstacles = []; waves = [];
   boss = null; zoneState = 'nests'; zoneT = 0; purge = null;
+  combo.n = 0; combo.t = 0;
+  S.score = S.score || 0;
+  if (!S.runId) S.runId = Date.now().toString(36);
   buildGround(z);
   const cx = W / 2, cy = H / 2;
   players = S.ducks.map((id, i) => makePlayer(DUCKS.find(d => d.id === id), i, cx + (i ? 40 : -20), cy));
@@ -665,6 +702,7 @@ function keepIn(o, r) { o.x = clamp(o.x, r, W - r); o.y = clamp(o.y, r, H - r); 
 
 function update(dt) {
   time += dt; S.time += dt; zoneT += dt;
+  if (combo.t > 0) { combo.t -= dt; if (combo.t <= 0) combo.n = 0; }
   mouse.wx = mouse.x / scale + cam.x; mouse.wy = mouse.y / scale + cam.y;
 
   players.forEach(p => updatePlayer(p, dt));
@@ -797,6 +835,7 @@ function killPlayer(p) {
 function hurtPlayer(p, dmg, fromX, fromY, slow = 0) {
   if (!p.alive || p.inv > 0 || mode !== 'play') return;
   p.hp -= dmg; p.inv = .6; p.hurtT = 0;
+  comboBreak();
   if (slow) p.slow = slow;
   const a = Math.atan2(p.y - fromY, p.x - fromX); p.vx += Math.cos(a) * 300; p.vy += Math.sin(a) * 300;
   ftext(p.x, p.y - 30, '-' + Math.round(dmg), '#ff5a3a');
@@ -932,6 +971,9 @@ function killEnemy(e) {
   e.dead = true;
   S.kills++;
   if (e.boss) { bossDown(e); return; }
+  comboHit();
+  const pts = addScore(PTS[e.type] * (e.elite ? 3 : 1));
+  ftext(e.x, e.y - e.r - 26, '+' + pts, '#ffd93d');
   const cells = (e.T.ai === 'charger' ? 3 : 2) + Math.floor(lv('pure') / 2) + (e.elite ? 2 : 0);
   purify(e.x, e.y, cells);
   burst(e.x, e.y, 18, e.T.c, 260, .6, 5); burst(e.x, e.y, 10, '#b04cff', 180, .5, 4);
@@ -945,6 +987,8 @@ function killEnemy(e) {
 function bossDown(b) {
   boss.hp = 0; zoneState = 'purge';
   AU.boom(); AU.win(); shake(30);
+  S.kings = (S.kings || 0) + 1;
+  ftext(b.x, b.y - 140, 'REY +' + fmt(addScore(2000)), '#ffd93d', true);
   for (let i = 0; i < 6; i++) setTimeout(() => { burst(b.x + rand(-60, 60), b.y + rand(-60, 60), 40, pick([b.T.c, '#b04cff', '#fff']), 450, 1, 7); feathers(b.x + rand(-50, 50), b.y + rand(-50, 50), 10, ZSKIN[b.type].body); AU.boom(); }, i * 160);
   for (let i = 0; i < 40; i++) pickups.push({ x: b.x, y: b.y, vx: rand(-300, 300), vy: rand(-300, 300), kind: 'bread', t: 0 });
   enemies.forEach(e => { if (!e.boss && !e.dead) { e.dead = true; burst(e.x, e.y, 12, e.T.c, 200); } });
@@ -981,6 +1025,8 @@ function hitNest(n, dmg) {
     n.hp = 0; AU.nest(); shake(16);
     burst(n.x, n.y, 60, '#b04cff', 420, 1, 6); burst(n.x, n.y, 30, '#ff7ae0', 300, .8, 5);
     purify(n.x, n.y, 6);
+    S.nests = (S.nests || 0) + 1;
+    ftext(n.x, n.y - 70, 'NIDO +' + fmt(addScore(200)), '#ffd93d', true);
     for (let i = 0; i < 12; i++) pickups.push({ x: n.x, y: n.y, vx: rand(-250, 250), vy: rand(-250, 250), kind: 'bread', t: 0 });
     pickups.push({ x: n.x, y: n.y, vx: 0, vy: 0, kind: 'corn', t: 0 });
     const left = nests.filter(m => m.hp > 0).length;
@@ -1104,6 +1150,9 @@ function updateZone(dt) {
       if (setCell(cx + dx, cy + dy, 0) && Math.random() < .08) part((cx + dx + .5) * CELL, (cy + dy + .5) * CELL, 0, -rand(30, 80), 1, '#b8ffb0', 4);
     }
     if (purge.r > Math.hypot(W, H)) {
+      // bonus de zona: más puntos cuanto más rápido la hayas liberado
+      const bonus = addScore(1000 + Math.max(0, 300 - zoneT) * 5, false);
+      setTimeout(() => toast('BONUS DE ZONA +' + fmt(bonus), 'good'), 600);
       purge = null; zoneState = 'clear'; zoneT = 0;
       for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) setCell(x, y, 0);
       players.forEach(p => { if (!p.alive) { p.alive = true; p.hp = p.maxhp * .5; } });
@@ -1385,6 +1434,7 @@ function openSelect(playerIdx = 0) {
   const taken = S.ducks.slice(0, playerIdx);
   const html = `<h1>ESCUADRÓN CUAC</h1>
     <div class="sub">${S.coop ? `<b>JUGADOR ${playerIdx + 1}</b>, ` : ''}elige a tu pato. Una Plaga ha convertido a los demás patos en zombis:<br>es hora de recuperar el mundo a ráfagas.</div>
+    ${(() => { const r = loadRecords()[0]; return r ? `<div class="besttag">🏆 RÉCORD: <b>${r.name}</b> · ${fmt(r.score)} PUNTOS</div>` : ''; })()}
     <div class="ducks">${DUCKS.map(d => `
       <div class="opt duck ${taken.includes(d.id) ? 'dis' : ''}">
         ${taken.includes(d.id) ? '<span class="taken">J1</span>' : ''}
@@ -1564,26 +1614,137 @@ function gameOver() {
   if (mode === 'dead' || mode === 'win' || mode === 'shop' || players.some(p => p.alive)) return;
   closePanel();
   mode = 'dead'; showHud(false);
-  const html = `<h1 class="red">LOS PATOS ZOMBI OS HAN DEVORADO</h1>
-    <div class="sub">Las plumas se las lleva el viento... pero el Escuadrón Cuac nunca se rinde.</div>
-    <div class="stats"><div>Zona <b>${S.zone + 1}/6</b></div><div>Zombis abatidos <b>${S.kills}</b></div><div>Pan <b>${S.bread}</b></div><div>Purificado <b>${Math.round(purePct() * 100)}%</b></div></div>
-    <div class="btns"><div class="opt">REINTENTAR ZONA</div><div class="opt">VOLVER AL MENÚ</div></div>`;
-  openPanel(html);
-  on(menu.opts[0], () => { closePanel(); restartZone(); });
-  on(menu.opts[1], () => { location.href = '../index.html'; });
+  AU.over();
+  showResults(false);
 }
 
 function victory() {
   mode = 'win'; showHud(false); AU.win();
   localStorage.removeItem(SAVE_KEY);
+  showResults(true);
+}
+
+// ---------------------------------------------------------------------
+// CUADRO DE PUNTUACIÓN FINAL + TABLA DE RÉCORDS (como en el Tetris)
+// Cada partida (runId) ocupa un solo puesto: si reintentas la zona y vuelves
+// a morir, se actualiza tu puesto en lugar de añadir otro.
+// ---------------------------------------------------------------------
+function showResults(win) {
+  const score = Math.round(S.score || 0);
+  const recs = loadRecords();
+  const mine = recs.find(r => r.id === S.runId);
+  const prevBest = recs.filter(r => r.id !== S.runId).reduce((m, r) => Math.max(m, r.score), 0);
+  const best = Math.max(score, mine ? mine.score : 0);
+  const others = recs.filter(r => r.id !== S.runId);
+  const entry = { id: S.runId, name: mine ? mine.name : '', score: best, zone: S.zone + (win ? 0 : 1), win: win || (mine && mine.win) };
+  const table = others.concat([entry]).sort((a, b) => b.score - a.score);
+  const rank = table.indexOf(entry) + 1, inTop = rank <= MAXREC && score > 0;
+  const newBest = score > 0 && score > prevBest && score >= best;
+  const needName = inTop && !entry.name;
+  if (inTop && entry.name) saveRecords(table);
+
   const m = Math.floor(S.time / 60), s = Math.floor(S.time % 60);
-  const html = `<h1 class="green">¡EL MUNDO VUELVE A RESPIRAR!</h1>
-    <div class="sub">El Pato Primordial ha caído y con él la última semilla de la Plaga.<br>Los ríos vuelven a ser azules, la hierba verde y el pan... abundante.<br><b>El Escuadrón Cuac ha salvado el mundo de los patos zombi.</b></div>
-    <div class="stats"><div>Zombis abatidos <b>${S.kills}</b></div><div>Tiempo <b>${m}:${String(s).padStart(2, '0')}</b></div><div>Pan sobrante <b>${S.bread}</b></div><div>Patos <b>${S.ducks.length}</b></div></div>
-    <div class="btns"><div class="opt">NUEVA PARTIDA</div><div class="opt">VOLVER AL MENÚ</div></div>`;
+  const stats = [
+    ['ZONA', win ? '6/6 ✓' : `${S.zone + 1}/6`], ['ZOMBIS', S.kills], ['NIDOS', S.nests || 0],
+    ['REYES', S.kings || 0], ['MEJOR COMBO', S.bestCombo || 0], ['TIEMPO', `${m}:${String(s).padStart(2, '0')}`],
+  ];
+  const badge = newBest ? '<div class="gobadge best">★ ¡NUEVO RÉCORD! ★</div>'
+    : inTop ? `<div class="gobadge top">¡PUESTO #${rank} DEL TOP ${MAXREC}!</div>`
+    : `<div class="gobadge no">Récord a batir: ${fmt(prevBest)}</div>`;
+
+  const head = `<div class="gorays"></div>
+    <h1 class="gotitle">${win ? '¡VICTORIA!' : 'GAME OVER'}</h1>
+    <div class="gosub">${win ? 'El Escuadrón Cuac ha salvado el mundo de los patos zombi.' : `Los ${TYPES[ORDER[S.zone]].pl.toLowerCase()} os han devorado en la zona ${S.zone + 1}.`}</div>
+    <div class="goscore"><small>PUNTUACIÓN FINAL</small><b class="gonum">0</b></div>
+    ${badge}
+    <div class="gostats">${stats.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
+
+  const tableHtml = list => `<div class="gotable"><div class="gtt">MEJORES PUNTUACIONES</div>${
+    list.length ? list.slice(0, MAXREC).map((r, i) => `<div class="grow ${r.id === S.runId ? 'me' : ''}">
+      <span class="gp">${i + 1}</span><span class="gn">${r.name || '???'}</span><span class="gz">${r.win ? '★' : 'Z' + r.zone}</span><span class="gs">${fmt(r.score)}</span></div>`).join('')
+    : '<div class="gempty">Todavía no hay récords. ¡Sé el primero!</div>'}</div>`;
+
+  const buttons = win
+    ? '<div class="btns"><div class="opt">NUEVA PARTIDA</div><div class="opt">VOLVER AL MENÚ</div></div>'
+    : '<div class="btns"><div class="opt">REINTENTAR ZONA</div><div class="opt">NUEVA PARTIDA</div><div class="opt">VOLVER AL MENÚ</div></div>';
+
+  // contador que sube rápido, como en las recreativas
+  const countUp = () => {
+    const el = $('#panel .gonum'); if (!el) return;
+    const t0 = performance.now(), dur = Math.min(2200, 600 + score / 20);
+    const step = now => {
+      if (!el.isConnected) return;
+      const k = Math.min(1, (now - t0) / dur), v = Math.round(score * (1 - Math.pow(1 - k, 3)));
+      el.textContent = fmt(v);
+      if (k < 1) { if (Math.random() < .5) AU.pick(); requestAnimationFrame(step); }
+      else { el.classList.add('done'); if (newBest) { AU.win(); shake(10); } else AU.buy(); }
+    };
+    requestAnimationFrame(step);
+  };
+
+  const finish = (animate) => {
+    const html = `<div class="results ${win ? 'win' : ''} ${newBest ? 'record' : ''}">${head}${tableHtml(loadRecords())}${buttons}</div>`;
+    openPanel(html);
+    $('#panel .panel').classList.add('resultpanel');
+    if (animate) countUp(); else { const el = $('#panel .gonum'); el.textContent = fmt(score); el.classList.add('done'); }
+    const o = menu.opts;
+    if (win) {
+      on(o[0], () => { closePanel(); S = newSave(S.coop); openSelect(0); });
+      on(o[1], () => { location.href = '../index.html'; });
+    } else {
+      on(o[0], () => { closePanel(); restartZone(); });
+      on(o[1], () => { closePanel(); localStorage.removeItem(SAVE_KEY); S = newSave(S.coop); openSelect(0); });
+      on(o[2], () => { location.href = '../index.html'; });
+    }
+  };
+
+  if (!needName) { finish(true); return; }
+
+  // ---- entrada de nombre estilo recreativa (3 letras) ----
+  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const name = (localStorage.getItem(NAME_KEY) || 'PAT').padEnd(3, 'A').slice(0, 3).split('');
+  let pos = 0;
+  const html = `<div class="results ${win ? 'win' : ''} ${newBest ? 'record' : ''}">${head}
+    <div class="goname"><div class="gnt">¡ENTRAS EN LA TABLA! ESCRIBE TU NOMBRE</div>
+      <div class="letters">${[0, 1, 2].map(i => `<div class="letter" data-i="${i}"><span class="up">▲</span><b></b><span class="dn">▼</span></div>`).join('')}</div>
+      <div class="gnh">Teclea letras · ▲▼ cambia · ◀▶ mueve · ENTER confirma</div>
+      <div class="gnok">GUARDAR ✓</div></div></div>`;
   openPanel(html);
-  on(menu.opts[0], () => { closePanel(); S = newSave(S.coop); openSelect(0); });
-  on(menu.opts[1], () => { location.href = '../index.html'; });
+  $('#panel .panel').classList.add('resultpanel');
+  countUp();
+  typingName = true;
+  const paintName = () => document.querySelectorAll('#panel .letter').forEach((el, i) => {
+    el.querySelector('b').textContent = name[i]; el.classList.toggle('cur', i === pos);
+  });
+  const cycle = (i, d) => { name[i] = ABC[(ABC.indexOf(name[i]) + d + ABC.length) % ABC.length]; AU.nav(); paintName(); };
+  const confirm = () => {
+    removeEventListener('keydown', onKey, true);
+    typingName = false;
+    entry.name = name.join('');
+    localStorage.setItem(NAME_KEY, entry.name);
+    saveRecords(table);
+    AU.quack();
+    finish(false);
+  };
+  const onKey = e => {
+    const k = e.key;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (k === 'Enter') return confirm();
+    if (k === 'ArrowUp') cycle(pos, 1);
+    else if (k === 'ArrowDown') cycle(pos, -1);
+    else if (k === 'ArrowLeft' || k === 'Backspace') { pos = Math.max(0, pos - 1); AU.nav(); }
+    else if (k === 'ArrowRight') { pos = Math.min(2, pos + 1); AU.nav(); }
+    else if (k.length === 1 && ABC.includes(k.toUpperCase())) { name[pos] = k.toUpperCase(); pos = Math.min(2, pos + 1); AU.nav(); }
+    paintName();
+  };
+  addEventListener('keydown', onKey, true);
+  document.querySelectorAll('#panel .letter').forEach((el, i) => {
+    el.querySelector('.up').addEventListener('click', () => { pos = i; cycle(i, 1); });
+    el.querySelector('.dn').addEventListener('click', () => { pos = i; cycle(i, -1); });
+    el.querySelector('b').addEventListener('click', () => { pos = i; paintName(); });
+  });
+  $('#panel .gnok').addEventListener('click', confirm);
+  paintName();
 }
 
 // ---------------------------------------------------------------------
