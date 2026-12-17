@@ -1700,51 +1700,54 @@ function showResults(win) {
 
   if (!needName) { finish(true); return; }
 
-  // ---- entrada de nombre estilo recreativa (3 letras) ----
-  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  const name = (localStorage.getItem(NAME_KEY) || 'PAT').padEnd(3, 'A').slice(0, 3).split('');
-  let pos = 0;
+  // ---- nombre escrito a mano: 3 casillas de una letra (A-Z, Ñ y números) ----
+  const clean = s => s.toUpperCase().replace(/[^A-Z0-9Ñ]/g, '');
   const html = `<div class="results ${win ? 'win' : ''} ${newBest ? 'record' : ''}">${head}
     <div class="goname"><div class="gnt">¡ENTRAS EN LA TABLA! ESCRIBE TU NOMBRE</div>
-      <div class="letters">${[0, 1, 2].map(i => `<div class="letter" data-i="${i}"><span class="up">▲</span><b></b><span class="dn">▼</span></div>`).join('')}</div>
-      <div class="gnh">Teclea letras · ▲▼ cambia · ◀▶ mueve · ENTER confirma</div>
+      <div class="letters">${[0, 1, 2].map(i => `<input class="letter" placeholder="_" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Letra ${i + 1} del nombre">`).join('')}</div>
+      <div class="gnh">Escribe hasta 3 letras o números · ENTER para guardar</div>
       <div class="gnok">GUARDAR ✓</div></div></div>`;
   openPanel(html);
   $('#panel .panel').classList.add('resultpanel');
   countUp();
   typingName = true;
-  const paintName = () => document.querySelectorAll('#panel .letter').forEach((el, i) => {
-    el.querySelector('b').textContent = name[i]; el.classList.toggle('cur', i === pos);
-  });
-  const cycle = (i, d) => { name[i] = ABC[(ABC.indexOf(name[i]) + d + ABC.length) % ABC.length]; AU.nav(); paintName(); };
+  const boxes = [...document.querySelectorAll('#panel .letter')];
+  const last = clean(localStorage.getItem(NAME_KEY) || '').slice(0, 3);
+  boxes.forEach((b, i) => { b.value = last[i] || ''; });
+  const focusBox = i => { const b = boxes[Math.max(0, Math.min(2, i))]; b.focus(); b.select(); };
   const confirm = () => {
-    removeEventListener('keydown', onKey, true);
+    const nm = boxes.map(b => b.value).join('');
+    if (!nm) { const g = $('#panel .letters'); g.classList.remove('nope'); void g.offsetWidth; g.classList.add('nope'); AU.hurt(); focusBox(0); return; }
     typingName = false;
-    entry.name = name.join('');
-    localStorage.setItem(NAME_KEY, entry.name);
+    entry.name = nm;
+    localStorage.setItem(NAME_KEY, nm);
     saveRecords(table);
     AU.quack();
     finish(false);
   };
-  const onKey = e => {
-    const k = e.key;
-    e.stopImmediatePropagation(); e.preventDefault();
-    if (k === 'Enter') return confirm();
-    if (k === 'ArrowUp') cycle(pos, 1);
-    else if (k === 'ArrowDown') cycle(pos, -1);
-    else if (k === 'ArrowLeft' || k === 'Backspace') { pos = Math.max(0, pos - 1); AU.nav(); }
-    else if (k === 'ArrowRight') { pos = Math.min(2, pos + 1); AU.nav(); }
-    else if (k.length === 1 && ABC.includes(k.toUpperCase())) { name[pos] = k.toUpperCase(); pos = Math.min(2, pos + 1); AU.nav(); }
-    paintName();
-  };
-  addEventListener('keydown', onKey, true);
-  document.querySelectorAll('#panel .letter').forEach((el, i) => {
-    el.querySelector('.up').addEventListener('click', () => { pos = i; cycle(i, 1); });
-    el.querySelector('.dn').addEventListener('click', () => { pos = i; cycle(i, -1); });
-    el.querySelector('b').addEventListener('click', () => { pos = i; paintName(); });
+  boxes.forEach((b, i) => {
+    b.addEventListener('focus', () => b.select());
+    b.addEventListener('input', () => {
+      const v = clean(b.value);
+      b.value = v.slice(-1);
+      if (v) { AU.nav(); if (i < 2) focusBox(i + 1); }
+    });
+    b.addEventListener('paste', e => { // pegar un nombre entero lo reparte en las casillas
+      e.preventDefault();
+      const v = clean((e.clipboardData || window.clipboardData).getData('text')).slice(0, 3 - i);
+      [...v].forEach((c, k) => { boxes[i + k].value = c; });
+      focusBox(i + v.length);
+    });
+    b.addEventListener('keydown', e => {
+      e.stopPropagation(); // que el juego no use estas teclas (M = sonido, flechas, etc.)
+      if (e.key === 'Enter') { e.preventDefault(); confirm(); }
+      else if (e.key === 'Backspace' && !b.value && i > 0) { e.preventDefault(); boxes[i - 1].value = ''; focusBox(i - 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); focusBox(i - 1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); focusBox(i + 1); }
+    });
   });
   $('#panel .gnok').addEventListener('click', confirm);
-  paintName();
+  setTimeout(() => focusBox(last.length >= 3 ? 0 : last.length), 50);
 }
 
 // ---------------------------------------------------------------------
