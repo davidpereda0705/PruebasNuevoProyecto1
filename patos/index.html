@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Auralis: El Despertar — Escuadrón Cuac</title>
+<meta name="description" content="Los Auralis han devorado el mundo. Solo quedan los patos. Y tienen metralletas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/patos.css">
+</head>
+<body>
+<script src="../js/nubes.js"></script>
+<script>if (/[?&]continuar\b/.test(location.search) && localStorage.getItem('patos_save_v1')) Nubes.hold();</script>
+
+<canvas id="c"></canvas>
+
+<div id="ui">
+  <!-- HUD de jugadores -->
+  <div id="hud" class="hidden">
+    <div class="pcard" id="p0"></div>
+    <div class="pcard" id="p1"></div>
+  </div>
+
+  <!-- Progreso de la zona -->
+  <div id="zoneinfo" class="hidden">
+    <div class="zn"></div>
+    <div class="zp"></div>
+    <div class="bossbar hidden"><span></span><div class="hpb"><i></i></div></div>
+  </div>
+
+  <!-- Pan (moneda) -->
+  <div id="bread" class="hidden"><svg viewBox="0 0 16 12" width="26" height="20"><path d="M2 6 Q2 1 8 1 Q14 1 14 6 L14 10 Q14 11 13 11 L3 11 Q2 11 2 10 Z" fill="#e8b25a" stroke="#2a2640" stroke-width="1.2"/><path d="M5 3 L6 6 M8 2.5 L9 6 M11 3 L12 6" stroke="#a86a2a" stroke-width="1"/></svg><b>0</b></div>
+
+  <div id="area"><b></b><small></small></div>
+  <div id="toast"></div>
+  <div id="hint" class="hidden"><b>WASD</b> mover · <b>RATÓN</b> apuntar/disparar · <b>ESPACIO</b> esquivar · <b>Q / CLIC DCHO</b> huevo-granada · <b>ESC</b> pausa · <b>M</b> sonido</div>
+
+  <div id="panel" class="hidden"></div>
+  <div id="fade"></div>
+</div>
+
+<script src="js/patos.js"></script>
+</body>
+</html>

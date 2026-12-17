@@ -70,8 +70,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (menuItems.length > 0) {
         // --- COMPROBAR PARTIDA GUARDADA ---
         const btnContinuar = document.getElementById('menu-continuar');
-        // Misma clave que usa el juego (juego/js/main.js -> SAVE_KEY)
-        const SAVE_KEY = 'auralis_save_v1';
+        // Misma clave que usa el juego (patos/js/patos.js -> SAVE_KEY)
+        const SAVE_KEY = 'patos_save_v1';
         const partidaGuardada = localStorage.getItem(SAVE_KEY);
 
         if (btnContinuar && !partidaGuardada) {
@@ -101,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
         function viajarAPartida() {
             viajando = true;
             document.body.classList.add('viajando');
-            window.Nubes.cover(1600).then(() => { window.location.href = 'juego/index.html?continuar=1'; });
+            window.Nubes.cover(1600).then(() => { window.location.href = 'patos/index.html?continuar=1'; });
         }
         // Si se vuelve atrás desde el juego, el menú no debe quedarse en blanco
         window.addEventListener('pageshow', e => { if (e.persisted) window.location.reload(); });

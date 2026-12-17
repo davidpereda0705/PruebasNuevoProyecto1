@@ -5,11 +5,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     const TEXTS = [
         "El mundo de Auralis vivía en perfecta armonía...",
-        "Seis elementos fluían a través de criaturas mágicas: los Auralis.",
-        "Pero un día, el equilibrio se rompió y el caos se desató.",
-        "Tú, un Viajero Novato, llegas a Pueblo Veloria.",
-        "El Maestro del Domo te espera para poner a prueba tu valía...",
-        "Debes escoger a tu primer Auralis y comenzar tu aventura."
+        "Hasta que los Auralis despertaron con hambre. Un hambre infinita.",
+        "Devoraron praderas, volcanes, lagos y cielos. Todo lo que tocaban se volvía violeta: la Corrupción.",
+        "Los humanos huyeron. Los entrenadores cayeron. El mundo dejó de respirar.",
+        "Pero en una charca olvidada, alguien seguía en pie: el Escuadrón Cuac.",
+        "Tres patos. Tres metralletas. Cero miedo. Es hora de recuperar el mundo... a ráfagas."
     ];
 
     // ==========================================
@@ -110,13 +110,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Botón de saltar
     btnSkip.addEventListener('click', (e) => {
         e.stopPropagation(); // Evitar que el clic afecte a la caja de texto
-        window.location.href = 'juego/index.html?nueva=1';
+        window.location.href = 'patos/index.html?nueva=1';
     });
 
     // Botón de continuar (al final)
     btnContinue.addEventListener('click', (e) => {
         e.stopPropagation();
-        window.location.href = 'juego/index.html?nueva=1';
+        window.location.href = 'patos/index.html?nueva=1';
     });
 
     // Iniciar la primera línea
