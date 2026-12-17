@@ -102,6 +102,25 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #120a1e; f
 .stat span { width: 64px; text-align: left; color: #5a5470; }
 .stat div { flex: 1; height: 8px; background: #3b3654; border-radius: 4px; overflow: hidden; }
 .stat div i { display: block; height: 100%; background: linear-gradient(90deg, #7a5ad8, #58e0d0); }
+/* elegir pato: los 9 en 3x3, tarjetas horizontales y compactas */
+.ducks.d9 { gap: 10px; }
+.ducks.d9 .duck { position: relative; flex-direction: row; align-items: center; text-align: left; gap: 8px; padding: 8px 10px 8px 6px; }
+.ducks.d9 .duck canvas { width: 108px; height: 93px; flex: none; }
+.ducks.d9 .dinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ducks.d9 .dn { font-size: clamp(7px, .72vw, 9px); line-height: 1.45; }
+.ducks.d9 .dg { font-size: clamp(12px, 1.15vw, 14px); line-height: 1.1; margin-bottom: 2px; }
+.ducks.d9 .stat { font-size: 10px; gap: 4px; }
+.ducks.d9 .stat span { width: 56px; }
+.ducks.d9 .stat div { height: 6px; }
+.duck.locked { background: #ece8f4; border-style: dashed; }
+.duck.locked .dn, .duck.locked .dg, .duck.locked .stat span { color: #9a90b8; }
+.duck.locked .stat div i { filter: grayscale(1); opacity: .5; }
+.duck.locked.sel { background: #e4def2; box-shadow: inset 0 0 0 3px #9a90b8; }
+.duck .lock { position: absolute; top: 6px; left: 6px; display: flex; align-items: center; gap: 3px; font-family: var(--f-px); font-size: 8px; color: #ffd23f;
+  background: var(--line); border-radius: 6px; padding: 4px 6px; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+.duck.nope { animation: nope .35s ease-in-out; }
+.selfoot { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; font-size: 14px; color: #5a5470; }
+.selfoot b { color: var(--line); }
 .taken { position: absolute; top: 10px; right: 10px; font-family: var(--f-px); font-size: 8px; background: var(--red); color: #fff; padding: 4px 6px; border-radius: 4px; transform: rotate(8deg); }
 
 /* ---------- tienda: Cuartel de la Charca ---------- */
@@ -256,6 +275,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #120a1e; f
 .gobadge.top { background: #58e0d0; color: var(--line); animation: badge .7s ease-in-out infinite alternate; }
 .gobadge.no { background: transparent; color: #b8a8d8; border-color: #5a4a7a; font-size: 9px; }
 @keyframes badge { from { transform: scale(1) rotate(-2deg); } to { transform: scale(1.07) rotate(2deg); } }
+/* plumas de oro ganadas para la Tienda del menú */
+.goplumas { display: flex; align-items: center; gap: 6px; font-family: var(--f-px); font-size: clamp(8px, .95vw, 10px); color: #ffd23f; }
+.goplumas b { font-size: 1.3em; color: #fff3c4; text-shadow: 2px 2px 0 #2a2640; }
+.goplumas small { font-family: var(--f-ui); font-size: 13px; color: #b8a8d8; }
+.goplumas .fsvg { animation: breadbob 1.2s ease-in-out infinite; }
 .gostats { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .gostats div { background: rgba(255, 255, 255, .07); border: 2px solid rgba(255, 255, 255, .12); border-radius: 10px; padding: clamp(4px, .8vh, 7px) 4px; }
 .gostats small { display: block; font-family: var(--f-px); font-size: 7px; color: #b8a8d8; }
