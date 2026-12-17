@@ -60,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.playSelectSound   = playSelectSound;
     window.playNavigateSound = playNavigateSound;
     window.playClickSound    = playClickSound;
+    window.playFlipSound     = playFlipSound;
 
     // ============================================================
     // LÓGICA DE LA PANTALLA DE TÍTULO (index.html)
@@ -68,20 +69,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const flashOverlay = document.querySelector('.flash-overlay');
     
     if (menuItems.length > 0) {
-        // --- COMPROBAR PARTIDA GUARDADA ---
-        const btnContinuar = document.getElementById('menu-continuar');
-        // Misma clave que usa el juego (patos/js/patos.js -> SAVE_KEY)
-        const SAVE_KEY = 'patos_save_v1';
-        const partidaGuardada = localStorage.getItem(SAVE_KEY);
-
-        if (btnContinuar && !partidaGuardada) {
-            // Si no hay partida, lo deshabilitamos visualmente
-            btnContinuar.style.opacity = '0.4';
-            btnContinuar.style.pointerEvents = 'none'; // No se puede hacer clic
-            btnContinuar.querySelector('.label').textContent = 'Continuar (Sin Partida)';
-        }
-        // ---------------------------------
-
         let selectedIndex = 0;
         
         function updateSelection() {
@@ -96,25 +83,8 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => flashOverlay.classList.remove('active'), 30);
         }
         
-        // CONTINUAR: zoom sobre el mapa atravesando las nubes y salto a la partida
-        let viajando = false;
-        function viajarAPartida() {
-            viajando = true;
-            document.body.classList.add('viajando');
-            window.Nubes.cover(1600).then(() => { window.location.href = 'patos/index.html?continuar=1'; });
-        }
-        // Si se vuelve atrás desde el juego, el menú no debe quedarse en blanco
-        window.addEventListener('pageshow', e => { if (e.persisted) window.location.reload(); });
-
         function activateItem(item) {
-            if (viajando) return;
-            // Si es el botón de continuar y no hay partida, no hace nada
-            if (item.dataset.action === 'continuar' && !localStorage.getItem(SAVE_KEY)) {
-                return;
-            }
-
             playSelectSound();
-            if (item.dataset.action === 'continuar') { viajarAPartida(); return; }
             triggerFlash();
             item.classList.add('pressed');
             
@@ -124,16 +94,11 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
                 item.classList.remove('pressed');
                 
-                // Si es "Nueva Partida", pedimos confirmación si hay datos
+                // "Jugar": la intro de la historia y después el juego
                 if (action === 'nueva-partida') {
-                    if (localStorage.getItem(SAVE_KEY)) {
-                        const confirmar = confirm("¿Seguro que quieres empezar una nueva partida? Perderás tu partida actual.");
-                        if (!confirmar) return; // Si dice que no, no hace nada
-                    }
-                    localStorage.removeItem(SAVE_KEY);
                     window.location.href = 'historia-intro.html';
                 }
-                // Si es un enlace normal (Auralis, Historia, etc)
+                // Si es un enlace normal (Los Patos, Historia, etc)
                 else if (target && target !== '#') {
                     window.location.href = target;
                 } 
@@ -174,172 +139,6 @@ document.addEventListener('DOMContentLoaded', () => {
         updateSelection();
     }
     
-    // ============================================================
-    // LÓGICA DE LA PÁGINA AURALIS (auralis.html)
-    // ============================================================
-    const card = document.getElementById('pokemon-card');
-    
-    if (card) {
-        
-        const AURALIS_DATA = {
-            brakos: {
-                name: 'Brakos',
-                type: 'Tierra / Lucha',
-                typeKey: 'tierra',
-                icon: '🪨',
-                role: 'Físico',
-                power: '★★★★☆',
-                description: 'Fuerte y resistente. Especialista en golpes físicos.',
-                habilidades: [
-                    { name: 'Pisotón', desc: 'Daña y puede aturdir' },
-                    { name: 'Terremoto', desc: 'Daño en área' },
-                    { name: 'Coraza', desc: 'Barrera protectora' },
-                    { name: 'Núcleo Terrestre', desc: 'Potencia Tierra' }
-                ]
-            },
-            zappik: {
-                name: 'Zappik',
-                type: 'Eléctrico',
-                typeKey: 'electrico',
-                icon: '⚡',
-                role: 'Ofensivo',
-                power: '★★★★★',
-                description: 'Rápido y ofensivo. Experto en descargas eléctricas.',
-                habilidades: [
-                    { name: 'Sobrecarga', desc: 'Daño grave, baja defensa' },
-                    { name: 'Alta Tensión', desc: 'Paraliza al enemigo' },
-                    { name: 'Chispa', desc: 'Puede cegar al rival' },
-                    { name: 'Flash', desc: 'Rápido y eficaz' }
-                ]
-            },
-            leafu: {
-                name: 'Leafu',
-                type: 'Planta',
-                typeKey: 'planta',
-                icon: '🌿',
-                role: 'Equilibrado',
-                power: '★★★☆☆',
-                description: 'Equilibrado y regenerativo. Se apoya en las esporas.',
-                habilidades: [
-                    { name: 'Fotosíntesis', desc: 'Daña y regenera HP' },
-                    { name: 'Esporas', desc: 'Duerme al enemigo' },
-                    { name: 'Pétalo Vital', desc: 'Ataque con pétalos' },
-                    { name: 'Renacer', desc: 'Revive con parte del HP' }
-                ]
-            },
-            flamiki: {
-                name: 'Flamiki',
-                type: 'Fuego',
-                typeKey: 'fuego',
-                icon: '🔥',
-                role: 'Agresivo',
-                power: '★★★★★',
-                description: 'Agresivo e implacable. Renace de sus cenizas.',
-                habilidades: [
-                    { name: 'Combustión', desc: 'Quema 5 turnos' },
-                    { name: 'Llamarada', desc: 'Potente, puede quemar' },
-                    { name: 'Fénix', desc: 'Revive con HP completo' },
-                    { name: 'Ignífugo', desc: 'Resiste Fuego, no quema' }
-                ]
-            },
-            bublo: {
-                name: 'Bublo',
-                type: 'Agua',
-                typeKey: 'agua',
-                icon: '💧',
-                role: 'Defensivo',
-                power: '★★★☆☆',
-                description: 'Defensivo y tranquilo. Cura y protege a los suyos.',
-                habilidades: [
-                    { name: 'Salpicadura', desc: 'Ataque básico rápido' },
-                    { name: 'Burbuja', desc: 'Protege del siguiente ataque' },
-                    { name: 'Hidratación', desc: 'Cura estados y HP' },
-                    { name: 'Ráfaga Agua', desc: 'Potente chorro a presión' }
-                ]
-            },
-            veylo: {
-                name: 'Veylo',
-                type: 'Aire',
-                typeKey: 'aire',
-                icon: '🌪️',
-                role: 'Evasivo',
-                power: '★★★★☆',
-                description: 'Ágil y evasivo. Domina las corrientes de aire.',
-                habilidades: [
-                    { name: 'Vendaval', desc: 'Daña y hace retroceder' },
-                    { name: 'Tormenta', desc: 'Daña y aturde' },
-                    { name: 'Ráfaga', desc: 'Alta probabilidad de crítico' },
-                    { name: 'Vuelo', desc: 'Evita ataques terrestres' }
-                ]
-            }
-        };
-        
-        const pokemonItems = document.querySelectorAll('.pokemon-item');
-        const frontName = document.getElementById('front-name');
-        const frontSprite = document.getElementById('front-sprite');
-        const frontPlaceholder = document.getElementById('front-placeholder');
-        const frontType = document.getElementById('front-type');
-        const frontImageBox = frontSprite.parentNode;
-        const backSprite = document.getElementById('back-sprite');
-        const backName = document.getElementById('back-name');
-        const backType = document.getElementById('back-type');
-        const backStatType = document.getElementById('back-stat-type');
-        const backStatRole = document.getElementById('back-stat-role');
-        const backStatPower = document.getElementById('back-stat-power');
-        const backDescription = document.getElementById('back-description');
-        const backHabilitiesList = document.getElementById('back-habilities-list');
-        const backHeader = backSprite.parentNode;
-        
-        function loadAuralis(key) {
-            const data = AURALIS_DATA[key];
-            if (!data) return;
-            
-            card.classList.remove('flipped');
-            card.setAttribute('data-type', data.typeKey);
-            
-            frontName.textContent = data.name;
-            frontType.textContent = data.type;
-            frontPlaceholder.textContent = data.icon;
-            frontSprite.src = `assets/img/${key}.png`;
-            frontSprite.alt = data.name;
-            frontImageBox.classList.remove('no-sprite');
-            
-            backSprite.src = `assets/img/${key}.png`;
-            backSprite.alt = data.name;
-            backHeader.classList.remove('no-sprite');
-            backName.textContent = data.name;
-            backType.textContent = data.type;
-            backStatType.textContent = data.type;
-            backStatRole.textContent = data.role;
-            backStatPower.textContent = data.power;
-            backDescription.textContent = data.description;
-            
-            backHabilitiesList.innerHTML = '';
-            data.habilidades.forEach(h => {
-                const li = document.createElement('li');
-                li.innerHTML = `<strong>${h.name}</strong> ${h.desc}`;
-                backHabilitiesList.appendChild(li);
-            });
-        }
-        
-        pokemonItems.forEach(item => {
-            item.addEventListener('click', () => {
-                pokemonItems.forEach(i => i.classList.remove('selected'));
-                item.classList.add('selected');
-                playClickSound();
-                loadAuralis(item.dataset.pokemon);
-            });
-        });
-        
-        card.addEventListener('click', () => {
-            card.classList.toggle('flipped');
-            playFlipSound();
-        });
-        
-        const initial = document.querySelector('.pokemon-item.selected');
-        if (initial) loadAuralis(initial.dataset.pokemon);
-    }
-
     // ============================================================
     // LÓGICA DE LA PÁGINA INSTRUCCIONES (instrucciones.html)
     // ============================================================

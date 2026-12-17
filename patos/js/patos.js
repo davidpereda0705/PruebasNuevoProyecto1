@@ -19,7 +19,6 @@
 // ---------------------------------------------------------------------
 // CONSTANTES Y DATOS
 // ---------------------------------------------------------------------
-const SAVE_KEY = 'patos_save_v1';
 const W = 2400, H = 1600, CELL = 40, GW = W / CELL, GH = H / CELL;
 const TAU = Math.PI * 2;
 
@@ -83,6 +82,12 @@ const UPG_LOOK = {
 const svgIcon = (id, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${UPG_LOOK[id].c}" stroke="#2a2640" stroke-width="1.8" stroke-linejoin="round">${UPG_LOOK[id].icon}</svg>`;
 const BREAD_SVG = s => `<svg viewBox="0 0 16 12" width="${s}" height="${s * .75}"><path d="M2 6 Q2 1 8 1 Q14 1 14 6 L14 10 Q14 11 13 11 L3 11 Q2 11 2 10 Z" fill="#e8b25a" stroke="#2a2640" stroke-width="1.2"/><path d="M5 3 L6 6 M8 2.5 L9 6 M11 3 L12 6" stroke="#a86a2a" stroke-width="1"/></svg>`;
 const MAXLV = 5;
+
+// Opciones del menú (opciones.html): volumen y temblor de pantalla
+const OPC = (() => {
+  let o = {}; try { o = JSON.parse(localStorage.getItem('auralis_options')) || {}; } catch (e) {}
+  return { vol: o.volume == null ? 1 : Math.max(0, Math.min(100, o.volume)) / 50, shake: o.visuals !== 'off' };
+})();
 const upCost = (u, lv) => Math.round(u.base * (1 + lv * .8));
 
 // ---------------------------------------------------------------------
@@ -103,7 +108,7 @@ const AU = {
   c: null, muted: localStorage.getItem('patos_mute') === '1', last: {},
   init() {
     if (this.c) return;
-    try { this.c = new (window.AudioContext || window.webkitAudioContext)(); this.master = this.c.createGain(); this.master.gain.value = .5; this.master.connect(this.c.destination); } catch (e) { this.c = null; }
+    try { this.c = new (window.AudioContext || window.webkitAudioContext)(); this.master = this.c.createGain(); this.master.gain.value = .5 * OPC.vol; this.master.connect(this.c.destination); } catch (e) { this.c = null; }
   },
   ok(key, gap) {
     if (!this.c || this.muted) return false;
@@ -382,7 +387,9 @@ function newSave(coop) {
     score: 0, nests: 0, kings: 0, bestCombo: 0, runId: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
 }
 const lv = id => S.upg[id] || 0;
-function saveGame() { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+// La partida no se guarda entre sesiones: solo se recuerda en memoria cómo
+// estaba todo al empezar la zona, para poder reintentarla.
+let zoneSnap = null;
 
 // ---------------------------------------------------------------------
 // PUNTUACIÓN (estilo Tetris: los puntos se multiplican por el nivel = zona,
@@ -450,7 +457,7 @@ function ftext(x, y, s, color = '#fff', big = false) {
   if (texts.length > 80) texts.shift();
   texts.push({ x: x + rand(-8, 8), y, s: String(s), color, life: .8, big });
 }
-const shake = v => { cam.shake = Math.max(cam.shake, v); };
+const shake = v => { if (OPC.shake) cam.shake = Math.max(cam.shake, v); };
 
 // ---------------------------------------------------------------------
 // HUD
@@ -464,7 +471,7 @@ function banner(title, sub) {
 }
 function buildHud() {
   players.forEach((p, i) => {
-    $('#p' + i).innerHTML = `<div class="hn">${p.d.n}<small>${S.coop ? 'J' + (i + 1) : p.d.gun}</small></div>
+    $('#p' + i).innerHTML = `<div class="hn">${p.d.n}<small>${p.d.gun}</small></div>
       <div class="row"><b>VIDA</b><div class="hpb hp"><i></i></div></div>
       <div class="row"><b>CALOR</b><div class="hpb heat"><i></i></div></div>
       <div class="eggs"></div>`;
@@ -623,11 +630,11 @@ function makePlayer(d, idx, x, y) {
   return {
     d, idx, x, y, vx: 0, vy: 0, r: 18, hp: maxhp, maxhp, aim: 0, fireT: 0, heat: 0, over: false,
     dashT: 0, dashCd: 0, dx: 0, dy: 0, inv: 1.5, eggs: d.eggs + lv('eggs'), maxEggs: d.eggs + lv('eggs'), eggT: 0,
-    alive: true, moving: false, recoil: 0, spin: 0, muzzle: 0, hurtT: 9, revive: 0, firing: false, walkT: 0,
+    alive: true, moving: false, recoil: 0, spin: 0, muzzle: 0, hurtT: 9, firing: false, walkT: 0,
   };
 }
 function spawnEnemy(type, x, y, elite = false) {
-  const T = TYPES[type], z = S.zone, mult = (1 + z * .35) * (S.coop ? 1.3 : 1) * (elite ? 3 : 1);
+  const T = TYPES[type], z = S.zone, mult = (1 + z * .35) * (elite ? 3 : 1);
   const e = { type, T, x, y, vx: 0, vy: 0, r: T.r * (elite ? 1.3 : 1), hp: T.hp * mult, maxhp: T.hp * mult, sp: T.sp * rand(.9, 1.1) * (1 + z * .04),
     dmg: T.dmg * (1 + z * .15), flash: 0, t: rand(0, 5), cd: rand(.5, 2), st: 0, ang: rand(0, TAU), face: 1, elite, spawn: .4, kx: 0, ky: 0, xeye: Math.random() < .35 };
   enemies.push(e);
@@ -636,7 +643,7 @@ function spawnEnemy(type, x, y, elite = false) {
 }
 function spawnBoss(x, y) {
   const type = ZONES[S.zone].boss, T = TYPES[type], z = S.zone;
-  const hp = 1400 * (1 + z * .55) * (S.coop ? 1.6 : 1);
+  const hp = 1400 * (1 + z * .55);
   boss = { type, T, x, y, vx: 0, vy: 0, r: 70, hp, maxhp: hp, sp: 55, dmg: 25, flash: 0, t: 0, cd: 2.5, st: 0, pat: 0, ang: 0, face: 1, boss: true, spawn: 1.5, kx: 0, ky: 0, charge: 0 };
   enemies.push(boss);
   AU.roar(); shake(18);
@@ -648,6 +655,7 @@ function spawnBoss(x, y) {
 // INICIO DE ZONA
 // ---------------------------------------------------------------------
 function startZone() {
+  zoneSnap = JSON.stringify(S); // para "reintentar zona"
   const z = S.zone, Z = ZONES[z];
   enemies = []; bullets = []; ebullets = []; nests = []; pickups = []; parts = []; texts = []; fires = []; eggs = []; obstacles = []; waves = [];
   boss = null; zoneState = 'nests'; zoneT = 0; purge = null;
@@ -664,7 +672,7 @@ function startZone() {
     const x = rand(150, W - 150), y = rand(150, H - 150);
     if (Math.hypot(x - cx, y - cy) < 550) continue;
     if (nests.some(n => Math.hypot(n.x - x, n.y - y) < 420)) continue;
-    const hp = (260 + z * 90) * (S.coop ? 1.4 : 1);
+    const hp = (260 + z * 90);
     nests.push({ x, y, r: 38, hp, maxhp: hp, spT: rand(1, 3), corT: 0, flash: 0, t: rand(0, 5) });
     i++;
   }
@@ -719,29 +727,16 @@ function update(dt) {
 
 function updatePlayer(p, dt) {
   p.inv -= dt; p.dashCd -= dt; p.recoil *= .7; p.muzzle -= dt; p.hurtT += dt;
-  if (!p.alive) {
-    // reanimar en cooperativo: el compañero se queda cerca
-    const mate = players.find(q => q !== p && q.alive);
-    if (mate && Math.hypot(mate.x - p.x, mate.y - p.y) < 70) {
-      p.revive += dt;
-      if (p.revive > 2) { p.alive = true; p.hp = p.maxhp * .5; p.inv = 2; p.revive = 0; AU.heal(); feathers(p.x, p.y, 12, p.d.body); toast('¡' + p.d.n + ' VUELVE A LA CARGA!', 'good'); }
-    } else p.revive = Math.max(0, p.revive - dt);
-    return;
-  }
-  const P2 = S.coop && p.idx === 1;
-  // --- movimiento ---
+  if (!p.alive) return;
+  // --- movimiento (WASD o flechas) ---
   let mx = 0, my = 0;
-  if (!P2) {
-    if (keys['w']) my--; if (keys['s']) my++; if (keys['a']) mx--; if (keys['d']) mx++;
-    if (!S.coop) { if (keys['arrowup']) my--; if (keys['arrowdown']) my++; if (keys['arrowleft']) mx--; if (keys['arrowright']) mx++; }
-  } else {
-    if (keys['arrowup']) my--; if (keys['arrowdown']) my++; if (keys['arrowleft']) mx--; if (keys['arrowright']) mx++;
-  }
+  if (keys['w'] || keys['arrowup']) my--; if (keys['s'] || keys['arrowdown']) my++;
+  if (keys['a'] || keys['arrowleft']) mx--; if (keys['d'] || keys['arrowright']) mx++;
   const ml = Math.hypot(mx, my); if (ml) { mx /= ml; my /= ml; }
   const onCorr = corruptAt(p.x, p.y);
   let sp = 260 * (1 + lv('spd') * .08) * (onCorr ? .82 : 1) * (p.slow > 0 ? .55 : 1);
   p.slow = (p.slow || 0) - dt;
-  const dashKey = P2 ? (pressed['enter'] || pressed['0']) : pressed[' '];
+  const dashKey = pressed[' '];
   if (dashKey && p.dashCd <= 0) {
     p.dashT = .18; p.dashCd = p.d.dashCd; p.inv = Math.max(p.inv, .25);
     p.dx = ml ? mx : Math.cos(p.aim); p.dy = ml ? my : Math.sin(p.aim);
@@ -762,18 +757,8 @@ function updatePlayer(p, dt) {
   else if (p.hurtT > 2.5 && p.hp < p.maxhp) { p.hp = Math.min(p.maxhp, p.hp + 4 * dt); if (Math.random() < dt * 4) part(p.x + rand(-12, 12), p.y, 0, -40, .7, '#7dff8a', 3); }
 
   // --- apuntar ---
-  let wantFire = false;
-  if (!P2) {
-    p.aim = Math.atan2(mouse.wy - (p.y - 2), mouse.wx - p.x);
-    wantFire = mouse.down || keys['j'];
-  } else {
-    // J2: apuntado automático al zombi/nido más cercano
-    let tgt = null, bd = 560 * 560;
-    for (const e of enemies) { const d = dist2(e, p); if (d < bd) { bd = d; tgt = e; } }
-    if (!tgt) for (const n of nests) if (n.hp > 0) { const d = dist2(n, p); if (d < bd) { bd = d; tgt = n; } }
-    if (tgt) { const a = Math.atan2(tgt.y - p.y, tgt.x - p.x); p.aim += Math.atan2(Math.sin(a - p.aim), Math.cos(a - p.aim)) * Math.min(1, dt * 12); wantFire = true; }
-    else if (ml) p.aim = Math.atan2(my, mx);
-  }
+  p.aim = Math.atan2(mouse.wy - (p.y - 2), mouse.wx - p.x);
+  const wantFire = mouse.down || keys['j'];
 
   // --- disparar ---
   const d = p.d, rate = d.rate * (1 + lv('rate') * .12), cool = .55 * (1 + lv('cool') * .25);
@@ -795,11 +780,10 @@ function updatePlayer(p, dt) {
   }
 
   // --- huevo-granada ---
-  const eggKey = P2 ? pressed['1'] || pressed['.'] : (pressed['q'] || pressed['rmb'] || pressed['e']);
+  const eggKey = pressed['q'] || pressed['rmb'] || pressed['e'];
   if (eggKey && p.eggs > 0) {
     p.eggs--;
-    let tx, ty;
-    if (!P2) { tx = mouse.wx; ty = mouse.wy; } else { tx = p.x + Math.cos(p.aim) * 300; ty = p.y + Math.sin(p.aim) * 300; }
+    let tx = mouse.wx, ty = mouse.wy;
     const dd = Math.hypot(tx - p.x, ty - p.y), maxd = 420;
     if (dd > maxd) { tx = p.x + (tx - p.x) / dd * maxd; ty = p.y + (ty - p.y) / dd * maxd; }
     eggs.push({ x0: p.x, y0: p.y, x1: tx, y1: ty, t: 0, dur: .55, r: d.eggR, owner: p });
@@ -830,7 +814,6 @@ function killPlayer(p) {
   feathers(p.x, p.y, 30, p.d.body); burst(p.x, p.y, 20, '#b04cff', 250);
   AU.hurt(); AU.quack(); shake(14);
   if (!players.some(q => q.alive)) setTimeout(gameOver, 1200);
-  else toast('¡' + p.d.n + ' HA CAÍDO! Acércate para reanimarlo', 'bad');
 }
 
 function hurtPlayer(p, dmg, fromX, fromY, slow = 0) {
@@ -1001,7 +984,7 @@ function bossDown(b) {
 function updateNests(dt) {
   if (zoneState !== 'nests') return;
   const cur = ORDER[S.zone]; // cada zona solo tiene su propio pato zombi
-  const cap = 9 + S.zone * 3 + (S.coop ? 4 : 0);
+  const cap = 9 + S.zone * 3;
   for (const n of nests) {
     if (n.hp <= 0) continue;
     n.t += dt; n.flash -= dt; n.spT -= dt; n.corT -= dt;
@@ -1169,8 +1152,8 @@ function updateZone(dt) {
 function updateCamera(dt) {
   const alive = players.filter(p => p.alive), focus = alive.length ? alive : players;
   let tx = 0, ty = 0; focus.forEach(p => { tx += p.x; ty += p.y; }); tx /= focus.length; ty /= focus.length;
-  // en solitario la cámara se adelanta un poco hacia donde apuntas
-  if (!S.coop && alive.length) { tx += (mouse.wx - tx) * .18; ty += (mouse.wy - ty) * .18; }
+  // la cámara se adelanta un poco hacia donde apuntas
+  if (alive.length) { tx += (mouse.wx - tx) * .18; ty += (mouse.wy - ty) * .18; }
   const gx = vw > W ? (W - vw) / 2 : clamp(tx - vw / 2, 0, W - vw), gy = vh > H ? (H - vh) / 2 : clamp(ty - vh / 2, 0, H - vh);
   cam.x = lerp(cam.x, gx, Math.min(1, dt * 6)); cam.y = lerp(cam.y, gy, Math.min(1, dt * 6));
   cam.shake = Math.max(0, cam.shake - dt * 40);
@@ -1294,16 +1277,11 @@ function drawPlayer(p) {
     // pato caído
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.PI / 2); ctx.globalAlpha = .6;
     drawDuck(ctx, p.d, 0, 0, 0, 0, false); ctx.restore(); ctx.globalAlpha = 1;
-    if (S.coop) {
-      ctx.strokeStyle = '#7dff8a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y - 40, 14, -Math.PI / 2, -Math.PI / 2 + TAU * p.revive / 2); ctx.stroke();
-      ctx.font = '8px "Press Start 2P"'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('AYUDA', p.x, p.y - 62);
-    }
     return;
   }
   if (p.inv > 0 && p.dashT <= 0 && Math.floor(time * 20) % 2) ctx.globalAlpha = .5;
   drawDuck(ctx, p.d, p.x, p.y, p.aim, time, p.moving, { recoil: p.recoil, spin: p.spin, flash: p.muzzle > 0 });
   ctx.globalAlpha = 1;
-  if (S.coop) { ctx.font = '8px "Press Start 2P"'; ctx.textAlign = 'center'; ctx.fillStyle = p.idx ? '#58e0d0' : '#ffd93d'; ctx.fillText('J' + (p.idx + 1), p.x, p.y - 48); }
 }
 
 function drawEnemy(e) {
@@ -1430,27 +1408,22 @@ function drawEBullet(b) {
 // PANTALLAS
 // ---------------------------------------------------------------------
 let previewRAF = 0;
-function openSelect(playerIdx = 0) {
+function openSelect() {
   mode = 'select'; showHud(false);
-  const taken = S.ducks.slice(0, playerIdx);
   const html = `<h1>ESCUADRÓN CUAC</h1>
     <div class="sub">${S.coop ? `<b>JUGADOR ${playerIdx + 1}</b>, ` : ''}elige a tu pato. Una Plaga ha convertido a los demás patos en zombis:<br>es hora de recuperar el mundo a ráfagas.</div>
-    ${(() => { const r = loadRecords()[0]; return r ? `<div class="besttag">🏆 RÉCORD: <b>${r.name}</b> · ${fmt(r.score)} PUNTOS</div>` : ''; })()}
     <div class="ducks">${DUCKS.map(d => `
-      <div class="opt duck ${taken.includes(d.id) ? 'dis' : ''}">
-        ${taken.includes(d.id) ? '<span class="taken">J1</span>' : ''}
+      <div class="opt duck">
         <canvas width="300" height="260" data-d="${d.id}"></canvas>
         <div class="dn">${d.n}</div><div class="dg">${d.gun}</div><div class="dd">${d.desc}</div>
         ${['CADENCIA', 'DAÑO', 'AGUANTE', 'AGILIDAD'].map((s, i) => `<div class="stat"><span>${s}</span><div><i style="width:${d.st[i] * 20}%"></i></div></div>`).join('')}
       </div>`).join('')}</div>`;
-  const p = openPanel(html, { cols: 3, sel: DUCKS.findIndex(d => !taken.includes(d.id)) });
+  const p = openPanel(html, { cols: 3, sel: 0 });
   menu.opts.forEach((el, i) => on(el, () => {
-    const d = DUCKS[i]; if (taken.includes(d.id)) return;
     AU.quack();
-    S.ducks[playerIdx] = d.id;
+    S.ducks = [DUCKS[i].id];
     cancelAnimationFrame(previewRAF);
-    if (S.coop && playerIdx === 0) openSelect(1);
-    else { closePanel(); saveGame(); startZone(); }
+    closePanel(); startZone();
   }));
   const cvs = [...p.querySelectorAll('canvas')];
   const t0 = performance.now();
@@ -1470,7 +1443,6 @@ function openSelect(playerIdx = 0) {
 function openShop() {
   mode = 'shop'; showHud(false);
   players.forEach(p => { p.firing = false; });
-  saveGame();
   const Z = ZONES[S.zone], ZT = TYPES[Z.boss];
   const fx = { jump: 0, happy: 0 }; // animación del pato al comprar
 
@@ -1483,7 +1455,7 @@ function openShop() {
   const html = `<div class="shophead">
       <canvas class="sduck" width="260" height="190"></canvas>
       <div class="shtitle"><h1 class="green">CUARTEL DE LA CHARCA</h1>
-        <div class="sub">¡Zona liberada! Los patos supervivientes te cambian mejoras por pan.${S.coop ? '<br><b>Las mejoras son para los dos patos.</b>' : ''}</div></div>
+        <div class="sub">¡Zona liberada! Los patos supervivientes te cambian mejoras por pan.</div></div>
       <div class="wallet"><div class="wico">${BREAD_SVG(40)}</div><div><b class="wnum">${S.bread}</b><small>PAN</small></div></div>
     </div>
     <div class="shopbody">
@@ -1552,12 +1524,12 @@ function openShop() {
   menu.opts.forEach((el, i) => {
     if (i < UPG.length) paint(el, UPG[i]);
     on(el, () => {
-      if (i === UPG.length) { closePanel(); AU.quack(); saveGame(); startZone(); return; }
+      if (i === UPG.length) { closePanel(); AU.quack(); startZone(); return; }
       const u = UPG[i], l = lv(u.id);
       if (l >= MAXLV) { nope(el); AU.nav(); return; }
       const c = upCost(u, l);
       if (S.bread < c) { nope(el); toast('¡No tienes pan suficiente!', 'bad'); AU.hurt(); return; }
-      S.bread -= c; S.upg[u.id] = l + 1; AU.buy(); AU.quack(); saveGame();
+      S.bread -= c; S.upg[u.id] = l + 1; AU.buy(); AU.quack();
       menu.opts.forEach((o, j) => { if (j < UPG.length) paint(o, UPG[j]); });
       celebrate(el, UPG_LOOK[u.id].c, c);
       countWallet(); detail(i);
@@ -1590,24 +1562,22 @@ function openShop() {
 function openPause() {
   if (mode !== 'play') return;
   mode = 'pause'; mouse.down = false;
-  const html = `<h1>PAUSA</h1><div class="sub">La partida se guarda al empezar cada zona.<br>Zona actual: ${S.zone + 1}/6 · Pan: ${S.bread}</div>
+  const html = `<h1>PAUSA</h1><div class="sub">Zona actual: ${S.zone + 1}/6 · Pan: ${S.bread}<br>Si sales al menú, la partida no se guarda.</div>
     <div class="mtitle">CONTROLES</div>
     <div class="sub" style="font-size:14px;text-align:left;max-width:520px;margin:0 auto 18px">
-      <b>J1:</b> WASD mover · ratón apuntar · clic izq. disparar · ESPACIO esquivar · Q / clic dcho. huevo-granada<br>
-      ${S.coop ? '<b>J2:</b> flechas mover · apuntado y disparo automático · ENTER esquivar · 1 o . huevo-granada<br>' : ''}
+      WASD o flechas mover · ratón apuntar · clic izq. disparar · ESPACIO esquivar · Q / clic dcho. huevo-granada<br>
       Mantén la metralleta por debajo del límite de <b>CALOR</b>. En suelo violeta pierdes vida; en suelo limpio te curas.</div>
-    <div class="btns"><div class="opt">CONTINUAR</div><div class="opt">REINICIAR ZONA</div><div class="opt">GUARDAR Y SALIR AL MENÚ</div></div>`;
+    <div class="btns"><div class="opt">CONTINUAR</div><div class="opt">REINICIAR ZONA</div><div class="opt">SALIR AL MENÚ</div></div>`;
   openPanel(html, { onBack: closePause });
   const [c, r, s] = menu.opts;
   on(c, closePause);
   on(r, () => { closePanel(); restartZone(); });
-  on(s, () => { saveGame(); location.href = '../index.html'; });
+  on(s, () => { location.href = '../index.html'; });
 }
 function closePause() { closePanel(); mode = 'play'; }
 
 function restartZone() {
-  const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-  if (saved) S = saved;
+  if (zoneSnap) S = JSON.parse(zoneSnap);
   startZone();
 }
 
@@ -1622,28 +1592,6 @@ function gameOver() {
 function victory() {
   mode = 'win'; showHud(false); AU.win();
   localStorage.removeItem(SAVE_KEY);
-  showResults(true);
-}
-
-// ---------------------------------------------------------------------
-// CUADRO DE PUNTUACIÓN FINAL + TABLA DE RÉCORDS (como en el Tetris)
-// Cada partida (runId) ocupa un solo puesto: si reintentas la zona y vuelves
-// a morir, se actualiza tu puesto en lugar de añadir otro.
-// ---------------------------------------------------------------------
-function showResults(win) {
-  const score = Math.round(S.score || 0);
-  const recs = loadRecords();
-  const mine = recs.find(r => r.id === S.runId);
-  const prevBest = recs.filter(r => r.id !== S.runId).reduce((m, r) => Math.max(m, r.score), 0);
-  const best = Math.max(score, mine ? mine.score : 0);
-  const others = recs.filter(r => r.id !== S.runId);
-  const entry = { id: S.runId, name: mine ? mine.name : '', score: best, zone: S.zone + (win ? 0 : 1), win: win || (mine && mine.win) };
-  const table = others.concat([entry]).sort((a, b) => b.score - a.score);
-  const rank = table.indexOf(entry) + 1, inTop = rank <= MAXREC && score > 0;
-  const newBest = score > 0 && score > prevBest && score >= best;
-  const needName = inTop && !entry.name;
-  if (inTop && entry.name) saveRecords(table);
-
   const m = Math.floor(S.time / 60), s = Math.floor(S.time % 60);
   const stats = [
     ['ZONA', win ? '6/6 ✓' : `${S.zone + 1}/6`], ['ZOMBIS', S.kills], ['NIDOS', S.nests || 0],
@@ -1712,46 +1660,8 @@ function showResults(win) {
       <div class="gnh">Escribe hasta 3 letras o números · ENTER para guardar</div>
       <div class="gnok">GUARDAR ✓</div></div></div>`;
   openPanel(html);
-  $('#panel .panel').classList.add('resultpanel');
-  countUp();
-  typingName = true;
-  const boxes = [...document.querySelectorAll('#panel .letter')];
-  const last = clean(localStorage.getItem(NAME_KEY) || '').slice(0, 3);
-  boxes.forEach((b, i) => { b.value = last[i] || ''; });
-  const focusBox = i => { const b = boxes[Math.max(0, Math.min(2, i))]; b.focus(); b.select(); };
-  const confirm = () => {
-    const nm = boxes.map(b => b.value).join('');
-    if (!nm) { const g = $('#panel .letters'); g.classList.remove('nope'); void g.offsetWidth; g.classList.add('nope'); AU.hurt(); focusBox(0); return; }
-    typingName = false;
-    entry.name = nm;
-    localStorage.setItem(NAME_KEY, nm);
-    saveRecords(table);
-    AU.quack();
-    finish(false);
-  };
-  boxes.forEach((b, i) => {
-    b.addEventListener('focus', () => b.select());
-    b.addEventListener('input', () => {
-      const v = clean(b.value);
-      b.value = v.slice(-1);
-      if (v) { AU.nav(); if (i < 2) focusBox(i + 1); }
-    });
-    b.addEventListener('paste', e => { // pegar un nombre entero lo reparte en las casillas
-      e.preventDefault();
-      const v = clean((e.clipboardData || window.clipboardData).getData('text')).slice(0, 3 - i);
-      [...v].forEach((c, k) => { boxes[i + k].value = c; });
-      focusBox(i + v.length);
-    });
-    b.addEventListener('keydown', e => {
-      e.stopPropagation(); // que el juego no use estas teclas (M = sonido, flechas, etc.)
-      if (e.key === 'Enter') { e.preventDefault(); confirm(); }
-      else if (e.key === 'Backspace' && !b.value && i > 0) { e.preventDefault(); boxes[i - 1].value = ''; focusBox(i - 1); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); focusBox(i - 1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); focusBox(i + 1); }
-    });
-  });
-  $('#panel .gnok').addEventListener('click', confirm);
-  setTimeout(() => focusBox(last.length >= 3 ? 0 : last.length), 50);
+  on(menu.opts[0], () => { closePanel(); S = newSave(S.coop); openSelect(0); });
+  on(menu.opts[1], () => { location.href = '../index.html'; });
 }
 
 // ---------------------------------------------------------------------
@@ -1779,17 +1689,10 @@ if (/[?&]debug\b/.test(location.search)) window.__patos = {
 };
 
 (async function boot() {
-  const q = location.search;
-  const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-  if (/[?&]continuar\b/.test(q) && saved && saved.ducks && saved.ducks.length) {
-    S = saved;
-    startZone();
-  } else {
-    S = newSave(/[?&]coop\b/.test(q));
-    openSelect(0);
-  }
+  localStorage.removeItem('patos_save_v1'); // partidas guardadas de versiones anteriores
+  S = newSave();
+  openSelect();
   $('#fade').classList.add('off');
-  if (window.Nubes) Nubes.open(2200);
   requestAnimationFrame(loop);
 })();
 
