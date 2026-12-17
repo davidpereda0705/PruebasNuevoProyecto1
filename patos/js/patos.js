@@ -69,6 +69,19 @@ const UPG = [
   { id: 'magnet', n: 'Imán de Pan',      d: '+60% radio de recogida',  base: 15 },
   { id: 'pure',   n: 'Pico Purificador', d: 'Los zombis limpian más suelo al morir', base: 30 },
 ];
+// Aspecto de cada mejora en el Cuartel: color, icono (SVG 24x24) y valor actual -> siguiente
+const UPG_LOOK = {
+  dmg:    { c: '#ff4d5e', icon: '<path d="M4 20 L19 5 C22 10 18 16 11 17 L7 17 Z"/><path d="M4 20 L13 11" fill="none"/>', v: l => `Daño ${100 + l * 15}%` },
+  rate:   { c: '#ff9f1c', icon: '<path d="M13 2 L5 13 H11 L10 22 L19 10 H13 Z"/>', v: l => `Cadencia ${100 + l * 12}%` },
+  hp:     { c: '#ff5d8f', icon: '<path d="M12 21 C4 15 2 11 2 8 A5 5 0 0 1 12 6 A5 5 0 0 1 22 8 C22 11 20 15 12 21 Z"/>', v: l => `Vida +${l * 20}` },
+  spd:    { c: '#3ecf6e', icon: '<path d="M3 5 L11 12 L3 19 Z"/><path d="M12 5 L20 12 L12 19 Z"/>', v: l => `Velocidad ${100 + l * 8}%` },
+  cool:   { c: '#3fa7f5', icon: '<path d="M12 2 C8 8 5 11 5 15 A7 7 0 0 0 19 15 C19 11 16 8 12 2 Z"/>', v: l => `Enfriado ${100 + l * 25}%` },
+  eggs:   { c: '#ffd23f', icon: '<ellipse cx="12" cy="13" rx="7" ry="9"/>', v: l => `Huevos +${l}` },
+  magnet: { c: '#9b5de5', icon: '<path d="M5 3 H10 V12 A2 2 0 0 0 14 12 V3 H19 V12 A7 7 0 0 1 5 12 Z"/><path d="M5 3 H10 V6 H5 Z M14 3 H19 V6 H14 Z" fill="#fff"/>', v: l => `Recogida ${100 + l * 60}%` },
+  pure:   { c: '#2ec4b6', icon: '<path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"/>', v: l => `Limpieza +${l}` },
+};
+const svgIcon = (id, size = 24) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${UPG_LOOK[id].c}" stroke="#2a2640" stroke-width="1.8" stroke-linejoin="round">${UPG_LOOK[id].icon}</svg>`;
+const BREAD_SVG = s => `<svg viewBox="0 0 16 12" width="${s}" height="${s * .75}"><path d="M2 6 Q2 1 8 1 Q14 1 14 6 L14 10 Q14 11 13 11 L3 11 Q2 11 2 10 Z" fill="#e8b25a" stroke="#2a2640" stroke-width="1.2"/><path d="M5 3 L6 6 M8 2.5 L9 6 M11 3 L12 6" stroke="#a86a2a" stroke-width="1"/></svg>`;
 const MAXLV = 5;
 const upCost = (u, lv) => Math.round(u.base * (1 + lv * .8));
 
@@ -460,7 +473,7 @@ let menu = null; // { opts: [el], sel, cols, onBack }
 function openPanel(html, opts = {}) {
   const p = $('#panel'); p.innerHTML = `<div class="panel">${html}</div>`; p.classList.remove('hidden');
   const list = [...p.querySelectorAll('.opt')];
-  menu = { opts: list, sel: opts.sel || 0, cols: opts.cols || 1, onBack: opts.onBack || null };
+  menu = { opts: list, sel: opts.sel || 0, cols: opts.cols || 1, onBack: opts.onBack || null, onSel: opts.onSel || null };
   list.forEach((el, i) => {
     el.addEventListener('mouseenter', () => { if (menu && menu.sel !== i) { menu.sel = i; drawSel(); AU.nav(); } });
     el.addEventListener('click', () => { AU.init(); el.dispatchEvent(new CustomEvent('go')); });
@@ -468,7 +481,11 @@ function openPanel(html, opts = {}) {
   drawSel();
   return p;
 }
-function drawSel() { if (menu) menu.opts.forEach((el, i) => el.classList.toggle('sel', i === menu.sel)); }
+function drawSel() {
+  if (!menu) return;
+  menu.opts.forEach((el, i) => el.classList.toggle('sel', i === menu.sel));
+  if (menu.onSel) menu.onSel(menu.sel);
+}
 function closePanel() { $('#panel').classList.add('hidden'); $('#panel').innerHTML = ''; menu = null; }
 function menuKey(k, e) {
   if (!menu || !menu.opts.length) return;
@@ -1403,31 +1420,120 @@ function openShop() {
   mode = 'shop'; showHud(false);
   players.forEach(p => { p.firing = false; });
   saveGame();
-  const renderShop = (sel = 0) => {
-    const ups = UPG.map(u => {
-      const l = lv(u.id), max = l >= MAXLV, cost = upCost(u, l), poor = !max && S.bread < cost;
-      return `<div class="opt up ${max ? 'max' : ''} ${poor ? 'poor' : ''}"><div class="ui"><div class="un">${u.n}</div><div class="ud">${u.d}</div>
-        <div class="pips">${Array.from({ length: MAXLV }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div>
-        <div class="uc">${max ? 'MÁX' : cost + ' PAN'}</div></div>`;
-    }).join('');
-    const Z = ZONES[S.zone];
-    const html = `<h1 class="green">CUARTEL DE LA CHARCA</h1>
-      <div class="sub">Zona liberada. Los patos supervivientes te ofrecen mejoras a cambio de pan.<br>Siguiente destino: <b>ZONA ${S.zone + 1} · ${Z.name}</b> <br>Allí te esperan los <b>${TYPES[Z.boss].pl}</b>: ${TYPES[Z.boss].hab}</div>
-      <div class="mtitle">MEJORAS DEL ESCUADRÓN ${S.coop ? '(para los dos patos)' : ''}</div>
-      <div class="shop">${ups}</div>
-      <div class="shopfoot"><div class="wallet">PAN: ${S.bread}</div><div class="opt">¡A LA BATALLA! ▶</div></div>`;
-    openPanel(html, { cols: 2, sel });
-    menu.opts.forEach((el, i) => on(el, () => {
+  const Z = ZONES[S.zone], ZT = TYPES[Z.boss];
+  const fx = { jump: 0, happy: 0 }; // animación del pato al comprar
+
+  const pips = l => Array.from({ length: MAXLV }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
+  const card = u => `<div class="opt up" style="--c:${UPG_LOOK[u.id].c}">
+      <div class="uicon">${svgIcon(u.id, 30)}</div>
+      <div class="ui"><div class="un">${u.n}</div><div class="ud">${u.d}</div><div class="pips">${pips(lv(u.id))}</div></div>
+      <div class="uc"></div><div class="stamp">MÁX</div></div>`;
+
+  const html = `<div class="shophead">
+      <canvas class="sduck" width="260" height="190"></canvas>
+      <div class="shtitle"><h1 class="green">CUARTEL DE LA CHARCA</h1>
+        <div class="sub">¡Zona liberada! Los patos supervivientes te cambian mejoras por pan.${S.coop ? '<br><b>Las mejoras son para los dos patos.</b>' : ''}</div></div>
+      <div class="wallet"><div class="wico">${BREAD_SVG(40)}</div><div><b class="wnum">${S.bread}</b><small>PAN</small></div></div>
+    </div>
+    <div class="shopbody">
+      <div class="shop">${UPG.map(card).join('')}</div>
+      <div class="sdetail"></div>
+    </div>
+    <div class="nextzone">
+      <canvas class="szomb" width="200" height="170"></canvas>
+      <div class="nzinfo"><div class="nzt">SIGUIENTE · ZONA ${S.zone + 1} · ${Z.name}</div>
+        <div class="nzn">${ZT.pl}</div><div class="nzh">${ZT.hab}</div></div>
+      <div class="opt go">¡A LA BATALLA! ▶</div>
+    </div>`;
+
+  // pinta el estado de una tarjeta (precio, pips, si está al máximo o no te llega el pan)
+  const paint = (el, u) => {
+    const l = lv(u.id), max = l >= MAXLV, cost = upCost(u, l);
+    el.classList.toggle('max', max);
+    el.classList.toggle('poor', !max && S.bread < cost);
+    el.querySelector('.uc').innerHTML = max ? '' : `${BREAD_SVG(16)}<span>${cost}</span>`;
+    el.querySelector('.pips').innerHTML = pips(l);
+  };
+  // panel de detalle de la mejora seleccionada
+  const detail = i => {
+    const d = $('#panel .sdetail'); if (!d) return;
+    if (i >= UPG.length) {
+      d.style.setProperty('--c', '#3a9a4a');
+      d.innerHTML = `<div class="dicon go">▶</div><div class="dname">¿LISTO?</div>
+        <div class="ddesc">Sal a la zona ${S.zone + 1} y acaba con los ${ZT.pl.toLowerCase()}.</div>
+        <div class="dhint">ENTER o CLIC para empezar</div>`;
+      return;
+    }
+    const u = UPG[i], L = UPG_LOOK[u.id], l = lv(u.id), max = l >= MAXLV, cost = upCost(u, l), poor = !max && S.bread < cost;
+    d.style.setProperty('--c', L.c);
+    d.innerHTML = `<div class="dicon">${svgIcon(u.id, 54)}</div>
+      <div class="dname">${u.n}</div><div class="ddesc">${u.d}</div>
+      <div class="dlv">NIVEL <b>${l}</b> / ${MAXLV}</div>
+      <div class="dval">${max ? `<span class="now">${L.v(l)}</span>` : `<span class="now">${L.v(l)}</span><span class="arr">▼</span><span class="next">${L.v(l + 1)}</span>`}</div>
+      ${max ? '<div class="dcost max">¡MEJORA COMPLETA!</div>'
+        : `<div class="dcost ${poor ? 'poor' : ''}">${BREAD_SVG(22)} ${cost} ${poor ? `<small>(te faltan ${cost - S.bread})</small>` : ''}</div>
+           <div class="dhint">${poor ? 'Consigue más pan en la próxima zona' : 'ENTER o CLIC para comprar'}</div>`}`;
+  };
+  // número del monedero que baja poco a poco
+  let shown = S.bread;
+  const countWallet = () => {
+    const w = $('#panel .wnum'); if (!w) return;
+    const step = () => { if (mode !== 'shop') return; shown = shown > S.bread ? Math.max(S.bread, shown - Math.ceil((shown - S.bread) / 6)) : S.bread; w.textContent = shown; if (shown !== S.bread) requestAnimationFrame(step); };
+    step();
+  };
+  // efectos al comprar: confeti del color de la mejora y "-coste" flotando sobre el pan
+  const celebrate = (el, color, cost) => {
+    el.classList.remove('bought'); void el.offsetWidth; el.classList.add('bought');
+    for (let k = 0; k < 14; k++) {
+      const s = document.createElement('i'); s.className = 'confetti';
+      s.style.cssText = `--c:${k % 3 ? color : '#ffd93d'};--x:${rand(-120, 120)}px;--y:${rand(-110, -30)}px;--r:${rand(-300, 300)}deg;left:${rand(20, 80)}%`;
+      el.appendChild(s); setTimeout(() => s.remove(), 800);
+    }
+    const w = $('#panel .wallet'), m = document.createElement('span'); m.className = 'minus'; m.textContent = '-' + cost;
+    w.appendChild(m); setTimeout(() => m.remove(), 900);
+    w.classList.remove('pay'); void w.offsetWidth; w.classList.add('pay');
+    fx.jump = 1; fx.happy = 1.2;
+  };
+  const nope = el => { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); };
+
+  openPanel(html, { cols: 2, sel: UPG.length, onSel: detail });
+  $('#panel .panel').classList.add('shoppanel');
+  menu.opts.forEach((el, i) => {
+    if (i < UPG.length) paint(el, UPG[i]);
+    on(el, () => {
       if (i === UPG.length) { closePanel(); AU.quack(); saveGame(); startZone(); return; }
       const u = UPG[i], l = lv(u.id);
-      if (l >= MAXLV) return;
+      if (l >= MAXLV) { nope(el); AU.nav(); return; }
       const c = upCost(u, l);
-      if (S.bread < c) { toast('¡No tienes pan suficiente!', 'bad'); AU.hurt(); return; }
-      S.bread -= c; S.upg[u.id] = l + 1; AU.buy(); saveGame();
-      renderShop(i);
-    }));
+      if (S.bread < c) { nope(el); toast('¡No tienes pan suficiente!', 'bad'); AU.hurt(); return; }
+      S.bread -= c; S.upg[u.id] = l + 1; AU.buy(); AU.quack(); saveGame();
+      menu.opts.forEach((o, j) => { if (j < UPG.length) paint(o, UPG[j]); });
+      celebrate(el, UPG_LOOK[u.id].c, c);
+      countWallet(); detail(i);
+      if (S.upg[u.id] >= MAXLV) toast('¡' + u.n.toUpperCase() + ' AL MÁXIMO!', 'good');
+    });
+  });
+
+  // previsualización animada: tu pato (o los dos) y el pato zombi de la siguiente zona
+  const cd = $('#panel .sduck'), cz = $('#panel .szomb'), t0 = performance.now();
+  let lastT = t0;
+  const anim = now => {
+    if (mode !== 'shop' || !cd.isConnected) return;
+    const t = (now - t0) / 1000, dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+    fx.jump = Math.max(0, fx.jump - dt * 2.2); fx.happy = Math.max(0, fx.happy - dt);
+    let g = cd.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cd.width, cd.height);
+    const ds = S.ducks.map(id => DUCKS.find(d => d.id === id));
+    ds.forEach((d, k) => {
+      const sc = ds.length > 1 ? 2.3 : 3, x = ds.length > 1 ? 60 + k * 120 : 120, y = 128 - Math.sin(fx.jump * Math.PI) * 26;
+      g.setTransform(sc, 0, 0, sc, 0, 0);
+      drawDuck(g, d, x / sc, y / sc, fx.happy > 0 ? -1.2 + Math.sin(t * 20) * .2 : Math.sin(t * 1.5) * .25 - .1, t, fx.happy > 0, { spin: t * 30, flash: fx.happy > 0 && Math.floor(t * 14) % 2 === 0 });
+    });
+    g = cz.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cz.width, cz.height);
+    g.setTransform(2.9, 0, 0, 2.9, 100, 100 + (ZT.ai === 'orbiter' ? Math.sin(t * 3) * 6 - 10 : 0));
+    drawZombieDuck(g, Z.boss, t, -1, { fast: ZT.ai === 'dasher' || ZT.ai === 'trail' });
+    requestAnimationFrame(anim);
   };
-  renderShop(UPG.length);
+  requestAnimationFrame(anim);
 }
 
 function openPause() {
@@ -1501,8 +1607,6 @@ if (/[?&]debug\b/.test(location.search)) window.__patos = {
   god: () => players.forEach(p => { p.hp = p.maxhp = 99999; }),
   killNests: () => nests.forEach(n => n.hp > 0 && hitNest(n, 1e9)),
   killBoss: () => boss && boss.hp > 0 && damageEnemy(boss, 1e9, boss.x, boss.y),
-  pull: () => enemies.forEach((e, i) => { const a = i * 1.3, r = e.boss ? 330 : 160 + (i % 3) * 60; e.x = players[0].x + Math.cos(a) * r; e.y = players[0].y + Math.sin(a) * r; }),
-  spawn: n => { for (let i = 0; i < n; i++) spawnEnemy(ORDER[S.zone], players[0].x + rand(-300, 300), players[0].y + rand(-250, 250)); },
 };
 
 (async function boot() {
