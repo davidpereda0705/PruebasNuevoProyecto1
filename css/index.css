@@ -208,6 +208,36 @@
     box-shadow: inset 0 0 0 2px var(--line), inset 0 -4px 0 rgba(0, 0, 0, .18), 0 0 0 3px var(--gold);
 }
 
+/* "Tienda": dorada, con una etiqueta que llama la atención */
+.menu-item.menu-tienda {
+    background: linear-gradient(180deg, #fff3c4, #ffe08a);
+    box-shadow: inset 0 0 0 2px #e8c060;
+    color: #6a4210;
+    margin-bottom: 4px;
+}
+.menu-item.menu-tienda .cursor { color: #c8901a; }
+.menu-item.menu-tienda.selected,
+.menu-item.menu-tienda:hover {
+    background: linear-gradient(180deg, #ffe680, #ffc94d);
+    box-shadow: inset 0 0 0 2px var(--line), 0 0 0 3px var(--gold);
+    color: var(--ink);
+}
+.menu-new {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    font-size: 6px;
+    letter-spacing: 1px;
+    color: #fff;
+    background: #e63946;
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    padding: 4px 5px;
+    transform: translateY(-50%) rotate(-4deg);
+    animation: new-pulse .7s ease-in-out infinite alternate;
+}
+@keyframes new-pulse { to { transform: translateY(-50%) rotate(3deg) scale(1.08); } }
+
 .menu-item.pressed {
     transform: translateX(3px) scale(.97);
     background: linear-gradient(90deg, #e63946, #ff5a3a) !important;
